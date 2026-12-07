@@ -878,24 +878,44 @@ var lastFilter = filterInput.value;
     filterChanged();
   });
 });
-// A waterfall changes as its sizes are typed, once they can be read
+// Milliseconds after the last key press before a waterfall changes
+var SIZES_DELAY = 400;
+// A waterfall changes as its sizes are typed, once they can be read. It waits
+// for a pause in the typing, as a waterfall can be slow to show, e.g. every
+// character at 150 sizes, and the sizes on the way can be ones that aren't wanted,
+// e.g. "1-15" on the way to "1-150". Enter, or leaving the field, changes it at
+// once.
 function listenForSizes(waterfall, render) {
+  var timer = null;
+  function renderNow() {
+    if (timer === null) return;
+    clearTimeout(timer);
+    timer = null;
+    render();
+  }
   ["input", "keyup", "change"].forEach(function (type) {
     waterfall.input.addEventListener(type, function () {
-      if (waterfall.input.value === waterfall.lastText) return;
-      waterfall.lastText = waterfall.input.value;
-      if (!setSizes(waterfall, waterfall.input.value)) {
-        waterfall.input.className = "sizes-input invalid";
-        return;
+      if (waterfall.input.value !== waterfall.lastText) {
+        waterfall.lastText = waterfall.input.value;
+        if (!setSizes(waterfall, waterfall.input.value)) {
+          waterfall.input.className = "sizes-input invalid";
+          return;
+        }
+        waterfall.input.className = "sizes-input";
+        saveSettings();
+        if (timer !== null) clearTimeout(timer);
+        timer = setTimeout(renderNow, SIZES_DELAY);
       }
-      waterfall.input.className = "sizes-input";
-      saveSettings();
-      render();
+      if (type === "change") renderNow();
     });
+  });
+  waterfall.input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") renderNow();
   });
   // Sizes that can't be read go back to the ones shown
   waterfall.input.addEventListener("blur", function () {
     showSizes(waterfall);
+    renderNow();
   });
 }
 listenForSizes(textSizes, renderText);
