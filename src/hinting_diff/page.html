@@ -491,10 +491,7 @@ function applyUrlSettings() {
   if (glyphSizesParam !== null) setSizes(glyphSizes, glyphSizesParam);
   var glyphParam = hashParam("glyph");
   if (glyphParam !== null) {
-    var glyphIndex = indexWhere(DATA.glyphs, function (g) {
-      return glyphMatches(g, glyphParam);
-    });
-    selectedGlyph = glyphIndex >= 0 ? DATA.glyphs[glyphIndex] : null;
+    selectedGlyph = findGlyph(glyphParam);
   }
   var filter = hashParam("filter");
   if (filter !== null) filterInput.value = filter;
@@ -569,10 +566,28 @@ function glyphLabel(glyph) {
   return glyph.name;
 }
 
-// A glyph that was renamed is found by its old name too
-function glyphMatches(glyph, name) {
-  if (!name) return false;
-  return glyph.name === name || glyph.oldName === name;
+// A glyph by its name, or null. A name can be a new glyph's and an old glyph's
+// that was removed, if another glyph was given that old name (see match_glyphs()),
+// so a glyph in the new font comes first, then a glyph that's only in the old
+// font, then a glyph that was renamed, by its old name.
+function findGlyph(name) {
+  if (!name) return null;
+  var tests = [
+    function (g) {
+      return g.name === name && g.new !== null;
+    },
+    function (g) {
+      return g.name === name;
+    },
+    function (g) {
+      return g.oldName === name;
+    }
+  ];
+  for (var i = 0; i < tests.length; i++) {
+    var index = indexWhere(DATA.glyphs, tests[i]);
+    if (index >= 0) return DATA.glyphs[index];
+  }
+  return null;
 }
 
 // The details in a title or the waterfall's toggle, e.g. the size, in a lighter
