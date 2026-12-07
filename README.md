@@ -305,7 +305,7 @@ only the settings given change: the others stay as they were.
 | `glyphsizes` | The **Glyph Waterfall**'s sizes, e.g. `9-24` or `12,18,48` (`8-56` by default) |
 | `glyph` | The glyph shown in a waterfall, by its name, e.g. `a`, or nothing for none |
 | `filter` | The glyphs' filter, e.g. `.sc` |
-| `capture` | `1` to show only the samples, without the menus, the heading or the hints in the titles, for screenshots |
+| `capture` | `1` to show only the samples, without the menus or the heading, for screenshots |
 
 Encode characters that have a meaning in URLs, e.g. `%20` for a space, `%2B`
 for `+` (a `+` is read as a space), `%26` for `&` and `%23` for `#`. Unlike the
@@ -439,6 +439,8 @@ The functions the page is made with can be used on their own:
   the fonts.
 - `get_sample_text(font)` returns every character a `TTFont` encodes, in
   codepoint order, without combining marks or characters that show nothing.
+- `get_font_names(font)` returns a `TTFont`'s family and style names and its
+  version number (e.g. `2.001`), which the page's titles show.
 - `get_named_instances(font)` returns a variable `TTFont`'s named instances as a
   list of `(name, coordinates)`, e.g. `("Bold", {"wght": 700.0})`. It returns an
   empty list for a static font.

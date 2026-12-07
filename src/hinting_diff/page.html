@@ -44,6 +44,8 @@ body { font-family: Helvetica; }
 .box-title { width: 100%; font-size: 8pt; font-weight: 700;
   border-top: 1px solid black; padding-top: 5px; margin-bottom: 10pt;
   display: block; }
+/* The size and other details in a title, after the font's name in bold */
+.title-details { font-weight: 300; }
 .box { margin-bottom: 20pt; }
 .warning { font-size: 9pt; }
 .sample { font-kerning: none; font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
@@ -164,7 +166,6 @@ hinting on Windows, so open this page on Windows to inspect it.</p>
 // and Firefox 52 on old versions of Windows. tests/test_page.py checks for some of
 // the newer syntax and methods.
 var DATA = {{hinting_json}};
-var TITLE = {{title_json}};
 var fontToggle = document.getElementById("font-toggle");
 var ppemSelect = document.getElementById("ppem");
 var instanceSelect = document.getElementById("instance");
@@ -547,26 +548,43 @@ function glyphMatches(glyph, name) {
   return glyph.name === name || glyph.oldName === name;
 }
 
-function title(parts) {
-  var instance = DATA.instances[Number(instanceSelect.value)];
-  return [font, TITLE, instance ? instance.name : null]
-    .concat(parts)
-    .filter(Boolean)
-    .join(" ");
+// The details in a title or the waterfall's toggle, e.g. the size, in a lighter
+// weight
+function titleDetails(text) {
+  var span = document.createElement("span");
+  span.className = "title-details";
+  span.textContent = text;
+  return span;
 }
 
-// How to use a part of the page, left out of its title in screenshots
-function hint(text) {
-  return capture ? "" : " (" + text + ")";
+// A part of the page's title: the font that's shown, by its family and style
+// names (a variable font's instance) and version number, in bold, then the
+// details on the next line
+function setTitle(id, details) {
+  var names = DATA.names[font];
+  var instance = DATA.instances[Number(instanceSelect.value)];
+  var fontName = document.createElement("span");
+  fontName.textContent = [
+    names.family,
+    instance ? instance.name : names.style,
+    names.version
+  ]
+    .filter(Boolean)
+    .join(" ");
+  setChildren(document.getElementById(id), [
+    fontName,
+    document.createElement("br"),
+    titleDetails(details)
+  ]);
 }
 
 function renderWaterfall() {
   setHidden(document.getElementById("waterfall"), !selectedGlyph);
   if (!selectedGlyph) return;
-  document.getElementById("waterfall-title").textContent = title([
-    glyphLabel(selectedGlyph),
-    formatSizes(glyphSizes.sizes)
-  ]);
+  setTitle(
+    "waterfall-title",
+    glyphLabel(selectedGlyph) + " " + formatSizes(glyphSizes.sizes)
+  );
   setChildren(
     document.getElementById("waterfall-samples"),
     glyphSizes.sizes.map(function (ppem) {
@@ -593,12 +611,14 @@ function textElements() {
 
 function renderText() {
   var ppem = Number(ppemSelect.value);
-  document.getElementById("text-title").textContent =
-    title([ppem + " ppem"]) + hint("click the text to edit it");
+  setTitle("text-title", ppem + " ppem");
   // The text stays, and the waterfall unrolls under it
-  textWaterfallToggle.textContent =
-    (textWaterfall ? "\u25BE Hide" : "\u25B8 Show") +
-    " waterfall (" + formatSizes(textSizes.sizes) + ")";
+  setChildren(textWaterfallToggle, [
+    document.createTextNode(
+      (textWaterfall ? "\u25BE Hide" : "\u25B8 Show") + " waterfall "
+    ),
+    titleDetails(formatSizes(textSizes.sizes))
+  ]);
   textWaterfallToggle.setAttribute("aria-expanded", String(textWaterfall));
   setHidden(textWaterfallDiv, !textWaterfall);
   styleSample(textSample, ppem);
@@ -658,8 +678,7 @@ function glyphButton(glyph, ppem) {
 function renderGlyphs() {
   var ppem = Number(ppemSelect.value);
   var filter = filterInput.value.replace(/^\s+|\s+$/g, "").toLowerCase();
-  document.getElementById("glyphs-title").textContent =
-    title([ppem + " ppem"]) + hint("click a glyph for a waterfall, hover for its name");
+  setTitle("glyphs-title", ppem + " ppem");
   setGlyphCellSize(ppem);
   setChildren(
     glyphsDiv,

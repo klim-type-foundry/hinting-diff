@@ -6,6 +6,7 @@ browser.
 import html
 import json
 import os
+import re
 import unicodedata
 import urllib.parse
 from collections.abc import Mapping
@@ -163,6 +164,26 @@ def get_sample_text(font: TTFont) -> str:
     )
 
 
+def get_font_names(font: TTFont) -> dict[str, str]:
+    """
+    Returns a font's family and style names, and its version number (from the name
+    table, e.g. "2.001" from "Version 2.001;hotconv 1.0"), for the page's titles.
+    """
+    name_table = font["name"]
+    version = name_table.getDebugName(5)
+    if version is None:
+        version_number = f"{font['head'].fontRevision:.3f}"
+    else:
+        version_number = re.sub(
+            r"^version\s*", "", version.split(";")[0].strip(), flags=re.IGNORECASE
+        )
+    return {
+        "family": name_table.getBestFamilyName() or "",
+        "style": name_table.getBestSubFamilyName() or "",
+        "version": version_number,
+    }
+
+
 def get_named_instances(font: TTFont) -> list[tuple[str, dict[str, float]]]:
     """
     Returns a variable font's named instances as (name, coordinates). Instances
@@ -229,6 +250,7 @@ def write_hinting_page(
         }
         for old_name, new_name in match_glyphs(before_font, after_font, old_names)
     ]
+    names = {"old": get_font_names(before_font), "new": get_font_names(after_font)}
     before_font.close()
     instances = [
         {"name": name, "coords": coords}
@@ -241,13 +263,13 @@ def write_hinting_page(
         # .notdef's codepoint, which neither font's copy maps (see
         # add_glyph_codepoints()), for glyphs that are only in one of the fonts
         "missingCodepoint": GLYPH_CODEPOINT_START,
+        "names": names,
         "instances": instances,
         "sampleText": sample_text,
     }
     template = resources.files("hinting_diff").joinpath("page.html").read_text("utf-8")
     page_path.write_text(
         template.replace("{{title}}", html.escape(after_path.name))
-        .replace("{{title_json}}", _script_json(after_path.stem))
         .replace("{{before_font}}", _css_url(before_font_name))
         .replace("{{after_font}}", _css_url(after_font_name))
         .replace("{{hinting_json}}", _script_json(data)),

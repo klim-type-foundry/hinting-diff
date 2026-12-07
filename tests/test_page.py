@@ -8,6 +8,7 @@ from fontTools.ttLib import TTFont
 from hinting_diff import (
     GLYPH_CODEPOINT_START,
     add_glyph_codepoints,
+    get_font_names,
     get_named_instances,
     get_sample_text,
     match_glyphs,
@@ -155,6 +156,22 @@ def test_get_sample_text(font_path):
     assert get_sample_text(font) == "ABa"
 
 
+def test_get_font_names(font_path):
+    font = TTFont(font_path)
+    assert get_font_names(font) == {
+        "family": "Test",
+        "style": "Regular",
+        "version": "1.000",
+    }
+    # Only the number, without "Version" and what comes after a ";", and the head
+    # table's revision without a version string
+    font["name"].setName("Version 2.001;hotconv 1.0", 5, 3, 1, 0x409)
+    assert get_font_names(font)["version"] == "2.001"
+    font["name"].removeNames(nameID=5)
+    font["head"].fontRevision = 1.5
+    assert get_font_names(font)["version"] == "1.500"
+
+
 def test_get_named_instances(font_factory):
     assert get_named_instances(TTFont(font_factory())) == []
     assert get_named_instances(TTFont(font_factory(variable=True))) == [
@@ -213,6 +230,11 @@ def test_write_hinting_page(font_factory, tmp_path):
     for name in ("hinting-old-Test-Regular.ttf", "hinting-new-Test-Regular.ttf"):
         cmap = TTFont(output_path.joinpath(name)).getBestCmap()
         assert GLYPH_CODEPOINT_START not in cmap
+    # The fonts' names, for the titles
+    assert data["names"] == {
+        "old": {"family": "Test", "style": "Regular", "version": "1.000"},
+        "new": {"family": "Test", "style": "Regular", "version": "1.000"},
+    }
     assert data["instances"] == [
         {"name": "Thin", "coords": {"wght": 100.0}},
         {"name": "Black", "coords": {"wght": 900.0}},
@@ -233,7 +255,8 @@ def test_write_hinting_page_escapes(font_factory, tmp_path):
     page = write_hinting_page(font_path, font_path, tmp_path).read_text()
     assert "<title>Hinting: A&lt;b&gt;&amp;&quot; #1.ttf</title>" in page
     assert 'src: url("hinting-new-A%3Cb%3E%26%22%20%231.ttf")' in page
-    assert 'var TITLE = "A<b>&\\" #1";' in page
+    # The titles are built from the fonts' names, in the page's data
+    assert "var TITLE" not in page
 
 
 # Syntax and methods that old browsers don't support, e.g. Internet Explorer 11,
@@ -269,7 +292,7 @@ def test_page_script_works_in_old_browsers(font_path, tmp_path):
     script = re.search(r"<script>(.*)</script>", page, re.DOTALL)
     assert script is not None
     # Without comments, the page's data and strings, which can contain anything
-    code = re.sub(r"^var (DATA|TITLE) = .*$", "", script[1], flags=re.MULTILINE)
+    code = re.sub(r"^var DATA = .*$", "", script[1], flags=re.MULTILINE)
     code = re.sub(r"//[^\n]*", "", code)
     code = re.sub(r'"(\\.|[^"\\])*"' + r"|'(\\.|[^'\\])*'", '""', code)
     found = [
