@@ -522,9 +522,10 @@ them with `--old-names` (or `old_names`), e.g. from the tool that renamed them.
 A glyph can be matched with an old glyph it was copied from too, even if that
 old glyph is still in the new font. Otherwise, a glyph that was renamed is
 matched by its Unicode value, e.g.
-`Ahoi` in the old font and `Ahookabove` in the new one, if both are U+1EA2, and
-so are its variants named with a suffix, e.g. `Ahoi.sc` and `Ahookabove.sc`;
-hover over it for both names. A glyph that's only in the old font comes after
+`Ahoi` in the old font and `Ahookabove` in the new one, if both are U+1EA2.
+Either way, a renamed glyph's variants named with a suffix are matched too, e.g.
+`Ahoi.sc` and `Ahookabove.sc`, so they needn't be in the old names; hover over a
+glyph for both names. A glyph that's only in the old font comes after
 the glyph it came after in the old font. A glyph that's only in one of the fonts
 is shown in the other as a .notdef, with
 [Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef), as on

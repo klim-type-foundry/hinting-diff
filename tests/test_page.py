@@ -132,6 +132,40 @@ def test_match_glyphs_old_names(font_factory):
     assert ("A", "A") in glyphs
 
 
+def test_match_glyphs_old_names_variants(font_factory):
+    # "x" was renamed "y", with its unencoded variants, which aren't in old_names.
+    # "a.alt" was copied to "b.alt", so its variant isn't renamed.
+    before_path = font_factory(
+        "before/Test-Regular.ttf",
+        glyph_order=[*GLYPH_ORDER, "a.alt.ss01", "x", "x.sc", "x.sc.ss01"],
+    )
+    after_path = font_factory(
+        "after/Test-Regular.ttf",
+        glyph_order=[
+            *GLYPH_ORDER,
+            "a.alt.ss01",
+            "b.alt",
+            "b.alt.ss01",
+            "y",
+            "y.sc",
+            "y.sc.ss01",
+        ],
+    )
+
+    glyphs = match_glyphs(
+        TTFont(before_path), TTFont(after_path), {"y": "x", "b.alt": "a.alt"}
+    )
+
+    assert glyphs[-6:] == [
+        ("a.alt.ss01", "a.alt.ss01"),
+        ("a.alt", "b.alt"),
+        (None, "b.alt.ss01"),
+        ("x", "y"),
+        ("x.sc", "y.sc"),
+        ("x.sc.ss01", "y.sc.ss01"),
+    ]
+
+
 def test_write_hinting_page_renamed(font_factory, tmp_path):
     before_path = font_factory("before/Test-Regular.ttf")
     after_path = rename_glyphs(font_factory("after/Test-Regular.ttf"), {"A": "A.new"})

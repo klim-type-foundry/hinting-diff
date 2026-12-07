@@ -84,8 +84,11 @@ def match_glyphs(
       more than one new glyph, e.g. a glyph and the copy made from it.
     - its name.
     - if it was renamed, its Unicode value, e.g. "Ahoi" in the old font and
-      "Ahookabove" in the new one, if both are U+1EA2. Its variants, named with a
-      suffix, are matched too, e.g. "Ahoi.sc" and "Ahookabove.sc".
+      "Ahookabove" in the new one, if both are U+1EA2.
+
+    The variants of a glyph that was renamed, by its old name in `old_names` or
+    by its Unicode value, are matched too, if they're named with a suffix, e.g.
+    "Ahoi.sc" and "Ahookabove.sc".
 
     The glyphs are in the new font's glyph order. A glyph that's only in the old
     font comes after the glyph it came after in the old font's glyph order.
@@ -123,10 +126,20 @@ def match_glyphs(
     after_cmap = after_font.getBestCmap()
     for codepoint, old_name in sorted(before_font.getBestCmap().items()):
         rename(old_name, after_cmap.get(codepoint))
+
+    # The variants of renamed glyphs: those renamed by `old_names` (but not copied,
+    # so the old glyph isn't in the new font), then by Unicode value
+    after_names = set(after_order)
+    renamed_bases: dict[str, str] = {}
+    for new_name in after_order:
+        old_name = old_for_new.get(new_name)
+        if old_name is not None and old_name not in after_names:
+            renamed_bases.setdefault(old_name, new_name)
+    renamed_bases.update(renamed)
     for old_name in before_order:
         base, dot, suffix = old_name.partition(".")
-        if dot and base in renamed:
-            rename(old_name, f"{renamed[base]}.{suffix}")
+        if dot and base in renamed_bases:
+            rename(old_name, f"{renamed_bases[base]}.{suffix}")
 
     # Each matched old glyph's (first) new glyph
     new_for_old: dict[str, str] = {}
