@@ -309,11 +309,11 @@ def test_write_index_page(font_factory, tmp_path):
 def test_page_text_controls(font_path, tmp_path):
     page = write_hinting_page(font_path, font_path, tmp_path).read_text()
     # The sample text can be every character, Basic Latin or custom text, at the
-    # font size or as a waterfall
+    # font size, with its waterfall unrolled under it by a toggle
     choices = re.findall(r'<option value="(\w+)">', page)
     assert choices == ["all", "basic", "custom"]
     assert 'var TEXT_CHOICES = ["all", "basic", "custom"];' in page
-    assert '<input type="checkbox" id="text-waterfall-toggle">' in page
+    assert 'id="text-waterfall-toggle"\n  aria-controls="text-waterfall"' in page
     assert '<div id="text-waterfall" hidden></div>' in page
 
 

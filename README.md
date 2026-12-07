@@ -128,9 +128,10 @@ The page has:
 - **Sample text**, which starts as every character the new font encodes
   (without combining marks or spaces), for a quick look over the whole character
   set. Choose **Basic Latin** in the **Text** menu for its letters, figures and
-  punctuation, or edit the text to use your own (**Custom**). Tick **Text
-  waterfall** to show the text at each of its waterfall's sizes, wrapped, with
-  the size above it: editing the text at one size changes it at the others.
+  punctuation, or edit the text to use your own (**Custom**). Click **Show
+  waterfall** under it to unroll the text at each of its waterfall's sizes,
+  wrapped, with the size above it: editing the text at one size changes it at
+  the others.
 - **Every glyph**, at the default font size. Hover over a glyph to see its name,
   or filter the glyphs by name. A glyph that's only in one of the fonts is shown
   as a .notdef in the other.
@@ -299,7 +300,7 @@ only the settings given change: the others stay as they were.
 | `ppem` | The **Default** font size, in ppem, e.g. `12` (8–64, 72 or 96) |
 | `text` | The sample text: `all` (every character), `basic` (Basic Latin) or `custom` |
 | `custom` | Your own sample text, e.g. `Hamburgefonstiv`, which makes it the sample text |
-| `waterfall` | `1` to show the sample text as a waterfall, `0` to show it at the font size |
+| `waterfall` | `1` to show the sample text's waterfall under it, `0` to hide it |
 | `sizes` | The **Text Waterfall**'s sizes, e.g. `9-24` or `12,18,48` (`10-14,16,18,21,36,48` by default) |
 | `glyphsizes` | The **Glyph Waterfall**'s sizes, e.g. `9-24` or `12,18,48` (`8-56` by default) |
 | `glyph` | The glyph shown in a waterfall, by its name, e.g. `a`, or nothing for none |
@@ -312,8 +313,9 @@ other settings, `capture` isn't kept for the session.
 
 Tools that take screenshots of the page can wait for the `data-ready` attribute
 on the `<html>` element, which is set once both fonts have loaded. The sample
-text, the glyph's waterfall and the glyphs are in elements with the IDs
-`text-box`, `waterfall` and `glyphs-box`.
+text (with its waterfall), the text's waterfall, the glyph's waterfall and the
+glyphs are in elements with the IDs `text-box`, `text-waterfall`, `waterfall` and
+`glyphs-box`.
 
 ## Python API
 

@@ -57,6 +57,10 @@ body { font-family: Helvetica; }
   #text-sample, .text-line .box-text { word-break: normal; overflow-wrap: anywhere; }
 }
 #text-sample, #text-waterfall { margin-right: 220px; }
+/* Shows or hides the waterfall, under the text */
+.waterfall-toggle { display: block; margin: 10pt 0; padding: 0; border: none;
+  background: none; color: inherit; font-family: inherit; font-size: 8pt;
+  font-weight: 700; cursor: pointer; }
 /* The text at each size, with its size above it, as on the Font Testing Page
    (https://github.com/impallari/font-testing-page) */
 .text-line { margin-bottom: 12pt; }
@@ -82,7 +86,8 @@ body { font-family: Helvetica; }
 .glyph[aria-pressed="true"] { background-color: #e0e0e0; }
 /* Capture mode (see applyUrlSettings()), for screenshots: only the samples, without
    the menus, the heading or the space kept for the menus */
-.capture #nav, .capture h2, .capture #platform-warning { display: none; }
+.capture #nav, .capture h2, .capture #platform-warning,
+.capture #text-waterfall-toggle { display: none; }
 .capture #text-sample, .capture #text-waterfall, .capture #waterfall-samples,
 .capture #glyphs { margin-right: 0; }
 </style>
@@ -126,9 +131,6 @@ Font Sizes (ppem)
 </tr></table>
 </div>
 <div class="nav-item">
-<label><input type="checkbox" id="text-waterfall-toggle"> Text waterfall</label>
-</div>
-<div class="nav-item">
 <table class="nav-table"><tr>
 <td><label for="filter">Glyphs</label></td>
 <td><input type="text" id="filter" placeholder="Filter by name"></td>
@@ -143,6 +145,8 @@ hinting on Windows, so open this page on Windows to inspect it.</p>
 <div class="box-title" id="text-title"></div>
 <div contenteditable="true" spellcheck="false" class="box-text sample"
   id="text-sample"></div>
+<button type="button" class="waterfall-toggle" id="text-waterfall-toggle"
+  aria-controls="text-waterfall" aria-expanded="false"></button>
 <div id="text-waterfall" hidden></div>
 </div>
 <div class="box" id="waterfall" hidden>
@@ -418,7 +422,7 @@ function hashParam(name) {
 // - ppem: the font size, in pixels per em
 // - text: the sample text, "all", "basic" or "custom"
 // - custom: the custom text, which makes it the sample text
-// - waterfall: "1" for the text waterfall, "0" for the text at the font size
+// - waterfall: "1" to show the text's waterfall under the text, "0" to hide it
 // - sizes: the text waterfall's sizes, as in the Text Waterfall field, e.g.
 //   "9-24" or "12,18,48" (10-14,16,18,21,36,48 by default)
 // - glyphsizes: a glyph's waterfall's sizes, as in the Glyph Waterfall field
@@ -474,7 +478,6 @@ function applyUrlSettings() {
   if (capture) root.className += " capture";
 
   textChoiceSelect.value = textChoice;
-  textWaterfallToggle.checked = textWaterfall;
   showSizes(textSizes);
   showSizes(glyphSizes);
   textSample.textContent = sampleText();
@@ -591,9 +594,12 @@ function textElements() {
 function renderText() {
   var ppem = Number(ppemSelect.value);
   document.getElementById("text-title").textContent =
-    title([textWaterfall ? formatSizes(textSizes.sizes) : ppem + " ppem"]) +
-    hint("click the text to edit it");
-  setHidden(textSample, textWaterfall);
+    title([ppem + " ppem"]) + hint("click the text to edit it");
+  // The text stays, and the waterfall unrolls under it
+  textWaterfallToggle.textContent =
+    (textWaterfall ? "\u25BE Hide" : "\u25B8 Show") +
+    " waterfall (" + formatSizes(textSizes.sizes) + ")";
+  textWaterfallToggle.setAttribute("aria-expanded", String(textWaterfall));
   setHidden(textWaterfallDiv, !textWaterfall);
   styleSample(textSample, ppem);
   if (!textWaterfall) {
@@ -764,7 +770,7 @@ textChoiceSelect.addEventListener("change", function () {
   renderText();
 });
 textWaterfallToggle.addEventListener("click", function () {
-  textWaterfall = textWaterfallToggle.checked;
+  textWaterfall = !textWaterfall;
   saveSettings();
   renderText();
 });
