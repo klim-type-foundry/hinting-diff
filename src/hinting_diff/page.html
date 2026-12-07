@@ -27,6 +27,14 @@ body { font-family: Helvetica; }
   text-align: left; color: white; background-color: black; font-size: 9pt;
   padding: 5px; margin: 2px; }
 #font-toggle { text-align: center; }
+/* A strip down the left edge of the page, so it's clear at a glance which font is
+   shown: yellow-orange for old, green for new */
+#font-strip { position: fixed; top: 0; bottom: 0; left: 0; width: 4px;
+  z-index: 100; }
+#font-strip.old { background-color: #f5a623; }
+#font-strip.new { background-color: #1dc973; }
+/* Space between the strip and the page */
+body { margin-left: 18px; }
 /* .nav-item's display would show hidden items */
 .nav-item[hidden] { display: none; }
 .nav-item select, .nav-item input { background-color: black; color: white;
@@ -88,8 +96,9 @@ body { font-family: Helvetica; }
 .glyph[aria-pressed="true"] { background-color: #e0e0e0; }
 /* Capture mode (see applyUrlSettings()), for screenshots: only the samples, without
    the menus, the heading or the space kept for the menus */
-.capture #nav, .capture h2, .capture #platform-warning,
+.capture #nav, .capture h2, .capture #platform-warning, .capture #font-strip,
 .capture #text-waterfall-toggle { display: none; }
+.capture body { margin-left: 8px; }
 .capture #text-sample, .capture #text-waterfall, .capture #waterfall-samples,
 .capture #glyphs { margin-right: 0; }
 </style>
@@ -97,6 +106,7 @@ body { font-family: Helvetica; }
 <style id="glyph-size-style"></style>
 </head>
 <body>
+<div id="font-strip" aria-hidden="true"></div>
 <div id="nav">
 <div class="nav-item" id="font-toggle">old</div>
 <div class="nav-item" id="instance-item" hidden>
@@ -167,6 +177,7 @@ hinting on Windows, so open this page on Windows to inspect it.</p>
 // the newer syntax and methods.
 var DATA = {{hinting_json}};
 var fontToggle = document.getElementById("font-toggle");
+var fontStrip = document.getElementById("font-strip");
 var ppemSelect = document.getElementById("ppem");
 var instanceSelect = document.getElementById("instance");
 var filterInput = document.getElementById("filter");
@@ -699,6 +710,7 @@ function renderGlyphs() {
 function render() {
   var ppem = Number(ppemSelect.value);
   fontToggle.textContent = font;
+  fontStrip.className = font;
   renderText();
   renderWaterfall();
   renderGlyphs();
