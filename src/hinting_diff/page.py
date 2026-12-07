@@ -143,7 +143,14 @@ def write_hinting_page(
     ]
     sample_text = get_sample_text(after_font)
     after_font.close()
-    data = {"glyphs": glyphs, "instances": instances, "sampleText": sample_text}
+    data = {
+        "glyphs": glyphs,
+        # .notdef's codepoint, which neither font's copy maps (see
+        # add_glyph_codepoints()), for glyphs that are only in one of the fonts
+        "missingCodepoint": GLYPH_CODEPOINT_START,
+        "instances": instances,
+        "sampleText": sample_text,
+    }
     template = resources.files("hinting_diff").joinpath("page.html").read_text("utf-8")
     page_path.write_text(
         template.replace("{{title}}", html.escape(after_path.name))

@@ -491,6 +491,10 @@ Only their `cmap` table changes: the other tables, including `glyf`, `fpgm`,
 variable font swaps with feature variations (`rvrn`) at the selected instance
 show the swapped glyph, as they would in use.
 
+A glyph that's only in one of the fonts is shown in the other as a .notdef, with
+[Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef), as on
+diffenator2's pages, which load it from the internet.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome: see the

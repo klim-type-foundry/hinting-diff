@@ -9,6 +9,12 @@
    only refines a layout that works without it */
 @font-face { font-family: "hinting-old"; src: url("{{before_font}}"); }
 @font-face { font-family: "hinting-new"; src: url("{{after_font}}"); }
+/* As on diffenator2's pages, characters that aren't in a font are shown with
+   Adobe NotDef (https://github.com/adobe-fonts/adobe-notdef), which shows every
+   character as a .notdef, rather than with another font. It's loaded from the
+   same address as diffenator2's, so it needs an internet connection. */
+@font-face { font-family: "Adobe NotDef";
+  src: url("https://cdn.jsdelivr.net/gh/adobe-fonts/adobe-notdef/AND-Regular.ttf"); }
 /* The look of diffenator2's pages, so the page fits in with them in a report.
    These styles are adapted from diffenator2's templates/_base.html
    (https://github.com/googlefonts/diffenator2), Copyright Google LLC, licensed
@@ -47,9 +53,8 @@ body { font-family: Helvetica; }
 .text-line .size-label { -ms-flex: none; flex: none; width: 3em; }
 .text-line .box-text { -ms-flex: 1 1 0%; flex: 1 1 0%; min-width: 0;
   overflow: hidden; }
-.font-old { font-family: "hinting-old"; }
-.font-new { font-family: "hinting-new"; }
-.missing { font-size: 8pt; color: #888; }
+.font-old { font-family: "hinting-old", "Adobe NotDef"; }
+.font-new { font-family: "hinting-new", "Adobe NotDef"; }
 .size-label { display: block; font-size: 7pt; color: #888; }
 /* Margins rather than `gap`, which old browsers don't support in flex layouts */
 #waterfall-samples { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap;
@@ -67,7 +72,6 @@ body { font-family: Helvetica; }
 .glyph .sample { line-height: inherit; }
 .glyph:hover { background-color: #f0f0f0; }
 .glyph[aria-pressed="true"] { background-color: #e0e0e0; }
-.glyph .missing { white-space: nowrap; }
 /* Capture mode (see applyUrlSettings()), for screenshots: only the samples, without
    the menus, the heading or the space kept for the menus */
 .capture #nav, .capture h2, .capture #platform-warning { display: none; }
@@ -411,17 +415,23 @@ function styleSample(element, ppem) {
   element.style.fontVariationSettings = variationSettings();
 }
 
+// The glyph in the font that's shown. A glyph that's only in the other font is
+// shown as a .notdef, with a codepoint that's in neither font's copy, so it's
+// shown with Adobe NotDef, as diffenator2 shows a missing glyph.
 function glyphSample(glyph, ppem) {
   var span = document.createElement("span");
-  if (glyph[font] === null) {
-    span.className = "missing";
-    span.textContent = "not in " + font;
-    return span;
-  }
   span.className = "sample";
-  span.textContent = codepointString(glyph[font]);
+  var codepoint = glyph[font] === null ? DATA.missingCodepoint : glyph[font];
+  span.textContent = codepointString(codepoint);
   styleSample(span, ppem);
   return span;
+}
+
+// The glyph's name, and whether it's only in one of the fonts
+function glyphLabel(glyph) {
+  if (glyph.old === null) return glyph.name + " (not in old)";
+  if (glyph.new === null) return glyph.name + " (not in new)";
+  return glyph.name;
 }
 
 function title(parts) {
@@ -447,7 +457,7 @@ function renderWaterfall() {
   setHidden(document.getElementById("waterfall"), !selectedGlyph);
   if (!selectedGlyph) return;
   document.getElementById("waterfall-title").textContent = title([
-    selectedGlyph.name,
+    glyphLabel(selectedGlyph),
     waterfallRange()
   ]);
   setChildren(
@@ -522,8 +532,8 @@ function glyphButton(glyph, ppem) {
   var button = document.createElement("button");
   button.type = "button";
   button.className = "glyph";
-  button.title = glyph.name;
-  button.setAttribute("aria-label", glyph.name);
+  button.title = glyphLabel(glyph);
+  button.setAttribute("aria-label", glyphLabel(glyph));
   button.setAttribute("aria-pressed", String(glyph === selectedGlyph));
   button.appendChild(glyphSample(glyph, ppem));
   button.addEventListener("click", function () {
@@ -633,8 +643,8 @@ window.addEventListener("resize", render);
 render();
 
 // For tools that take screenshots of the page: `data-ready` is set on the <html>
-// element once both fonts have loaded. Browsers without the CSS Font Loading API
-// set it when the page has loaded.
+// element once both fonts, and Adobe NotDef, have loaded. Browsers without the
+// CSS Font Loading API set it when the page has loaded.
 function setReady() {
   document.documentElement.setAttribute("data-ready", "true");
 }
@@ -644,6 +654,11 @@ if (document.fonts && document.fonts.load) {
     .load('16px "hinting-old"')
     .then(function () {
       return document.fonts.load('16px "hinting-new"');
+    })
+    .then(function () {
+      // Only loaded if a character isn't in the fonts. Without an internet
+      // connection, it fails to load, and the page is ready anyway.
+      return document.fonts.load('16px "Adobe NotDef"', "\udb80\udc00");
     })
     .then(setReady, setReady);
 } else {

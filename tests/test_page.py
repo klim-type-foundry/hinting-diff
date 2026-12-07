@@ -111,6 +111,12 @@ def test_write_hinting_page(font_factory, tmp_path):
         "new": None,
     }
     assert ".notdef" not in glyphs
+    # Glyphs that are only in one font are shown with a codepoint neither font's
+    # copy maps
+    assert data["missingCodepoint"] == GLYPH_CODEPOINT_START
+    for name in ("hinting-old-Test-Regular.ttf", "hinting-new-Test-Regular.ttf"):
+        cmap = TTFont(output_path.joinpath(name)).getBestCmap()
+        assert GLYPH_CODEPOINT_START not in cmap
     assert data["instances"] == [
         {"name": "Thin", "coords": {"wght": 100.0}},
         {"name": "Black", "coords": {"wght": 900.0}},
