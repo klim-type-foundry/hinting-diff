@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     hinting:
-#       uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.3.1
+#       uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.4.0
 #       with:
 #         fonts: fonts/ttf
 #
@@ -76,7 +76,7 @@ on:
         type: string
         # The release this workflow is from: tests/test_workflow.py checks that it
         # matches VERSION
-        default: 'hinting-diff[screenshot]==0.3.1'
+        default: 'hinting-diff[screenshot]==0.4.0'
     outputs:
       artifact-url:
         description: The URL of the artifact with the pages and screenshots

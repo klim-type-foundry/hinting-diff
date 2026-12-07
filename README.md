@@ -241,7 +241,7 @@ on:
 
 jobs:
   hinting:
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.3.1
+    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.4.0
     with:
       fonts: fonts/ttf
 ```
@@ -250,7 +250,7 @@ It compares the fonts with the same fonts in the pull request's base commit, as
 `--commit` does, uploads the pages and screenshots as an artifact named
 `hinting-screenshots`, and lists the screenshots that changed in the job's
 summary, with a link to the artifact. It installs the release of hinting-diff
-that matches the tag you give, e.g. `v0.3.1`. GitHub's Windows runners render
+that matches the tag you give, e.g. `v0.4.0`. GitHub's Windows runners render
 with ClearType at 100% display scaling, in Microsoft Edge, which is already
 installed there.
 
@@ -284,7 +284,7 @@ on:
 jobs:
   hinting:
     if: github.event.label.name == 'hinting screenshots'
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.3.1
+    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.4.0
     with:
       fonts: fonts/ttf
 ```
