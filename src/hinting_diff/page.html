@@ -574,33 +574,39 @@ function titleDetails(text) {
   return span;
 }
 
-// A part of the page's title: the font that's shown, by its family and style
-// names (a variable font's instance) and version number, in bold, then the
-// details on the next line
-function setTitle(id, details) {
-  var names = DATA.names[font];
-  var instance = DATA.instances[Number(instanceSelect.value)];
-  var fontName = document.createElement("span");
-  fontName.textContent = [
-    names.family,
-    instance ? instance.name : names.style,
-    names.version
-  ]
-    .filter(Boolean)
-    .join(" ");
+// A part of the page's title: a name in bold, then the details on the next line
+function setBoxTitle(id, name, details) {
+  var nameSpan = document.createElement("span");
+  nameSpan.textContent = name;
   setChildren(document.getElementById(id), [
-    fontName,
+    nameSpan,
     document.createElement("br"),
     titleDetails(details)
   ]);
 }
 
+// A title with the font that's shown, by its family and style names (a variable
+// font's instance) and version number
+function setTitle(id, details) {
+  var names = DATA.names[font];
+  var instance = DATA.instances[Number(instanceSelect.value)];
+  setBoxTitle(
+    id,
+    [names.family, instance ? instance.name : names.style, names.version]
+      .filter(Boolean)
+      .join(" "),
+    details
+  );
+}
+
 function renderWaterfall() {
   setHidden(document.getElementById("waterfall"), !selectedGlyph);
   if (!selectedGlyph) return;
-  setTitle(
+  // The glyph, as the font is in the titles around it
+  setBoxTitle(
     "waterfall-title",
-    glyphLabel(selectedGlyph) + " " + formatSizes(glyphSizes.sizes)
+    glyphLabel(selectedGlyph),
+    formatSizes(glyphSizes.sizes)
   );
   setChildren(
     document.getElementById("waterfall-samples"),
