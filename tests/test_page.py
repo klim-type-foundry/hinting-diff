@@ -329,6 +329,7 @@ def test_page_url_settings(font_path, tmp_path):
         "text",
         "waterfall",
         "sizes",
+        "glyphsizes",
         "glyph",
         "filter",
         "capture",

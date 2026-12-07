@@ -24,13 +24,23 @@ body { font-family: Helvetica; }
 #nav { position: fixed; right: 20px; z-index: 100; }
 .nav-item { display: block; cursor: pointer; -webkit-user-select: none;
   -moz-user-select: none; -ms-user-select: none; user-select: none;
-  text-align: center; color: white; background-color: black; font-size: 9pt;
+  text-align: left; color: white; background-color: black; font-size: 9pt;
   padding: 5px; margin: 2px; }
+#font-toggle { text-align: center; }
 /* .nav-item's display would show hidden items */
 .nav-item[hidden] { display: none; }
 .nav-item select, .nav-item input { background-color: black; color: white;
   font-size: 9pt; }
-#filter { width: 7em; border: 1px solid white; }
+#filter, .sizes-input { border: 1px solid white; }
+/* The menus' labels on the left, and their fields in a column on the right, all
+   as wide, in a table on each menu, which old browsers lay out too */
+.nav-table { width: 100%; border-collapse: collapse; margin-top: 2px; }
+.nav-table td { padding: 2px 0; text-align: left; }
+.nav-table td + td { padding-left: 6px; text-align: right; }
+.nav-table select, .nav-table input { width: 7.5em; -webkit-box-sizing: border-box;
+  box-sizing: border-box; }
+/* Sizes that can't be read, which are ignored until they're fixed */
+.sizes-input.invalid { border-color: #f44; }
 .box-title { width: 100%; font-size: 8pt; font-weight: 700;
   border-top: 1px solid black; padding-top: 5px; margin-bottom: 10pt;
   display: block; }
@@ -46,7 +56,7 @@ body { font-family: Helvetica; }
 @supports (overflow-wrap: anywhere) {
   #text-sample, .text-line .box-text { word-break: normal; overflow-wrap: anywhere; }
 }
-#text-sample, #text-waterfall { margin-right: 150px; }
+#text-sample, #text-waterfall { margin-right: 220px; }
 /* The text at each size, with its size above it, as on the Font Testing Page
    (https://github.com/impallari/font-testing-page) */
 .text-line { margin-bottom: 12pt; }
@@ -57,12 +67,12 @@ body { font-family: Helvetica; }
 /* Margins rather than `gap`, which old browsers don't support in flex layouts */
 #waterfall-samples { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap;
   flex-wrap: wrap; -ms-flex-align: baseline; align-items: baseline;
-  margin-right: 150px; }
+  margin-right: 220px; }
 #waterfall-samples > span { margin: 0 12px 4px 0; }
 /* The glyphs' cells, like the ones on diffenator2's glyphs pages (adapted from
    diffenator2's templates/diffbrowsers_glyphs.html): no borders, a light grey
    background, and a fixed size from the font size (see #glyph-size-style) */
-#glyphs { margin-right: 150px; }
+#glyphs { margin-right: 220px; }
 .glyph { display: inline-block; vertical-align: top; margin: 5pt;
   -webkit-box-sizing: content-box; box-sizing: content-box;
   border: none; padding: 5pt; cursor: pointer; overflow: hidden;
@@ -82,28 +92,47 @@ body { font-family: Helvetica; }
 <body>
 <div id="nav">
 <div class="nav-item" id="font-toggle">old</div>
-<div class="nav-item">
-<label for="ppem">Font Size:</label>
-<select id="ppem"></select>
+<div class="nav-item" id="instance-item" hidden>
+<table class="nav-table"><tr>
+<td><label for="instance">Instance</label></td>
+<td><select id="instance"></select></td>
+</tr></table>
 </div>
 <div class="nav-item">
-<label for="text-choice">Text:</label>
-<select id="text-choice">
+Font Sizes (ppem)
+<table class="nav-table">
+<tr title="The size of the text and the glyphs">
+<td><label for="ppem">Default</label></td>
+<td><select id="ppem"></select></td>
+</tr>
+<tr title="The text waterfall's sizes, as a range, a list or both, e.g. 8-64, or 12, 18, 48">
+<td><label for="text-sizes">Text Waterfall</label></td>
+<td><input type="text" class="sizes-input" id="text-sizes" spellcheck="false"></td>
+</tr>
+<tr title="A glyph's waterfall's sizes, as a range, a list or both, e.g. 8-56, or 12, 18, 48">
+<td><label for="glyph-sizes">Glyph Waterfall</label></td>
+<td><input type="text" class="sizes-input" id="glyph-sizes" spellcheck="false"></td>
+</tr>
+</table>
+</div>
+<div class="nav-item">
+<table class="nav-table"><tr>
+<td><label for="text-choice">Text</label></td>
+<td><select id="text-choice">
 <option value="all">All characters</option>
 <option value="basic">Basic Latin</option>
 <option value="custom">Custom</option>
-</select>
+</select></td>
+</tr></table>
 </div>
 <div class="nav-item">
 <label><input type="checkbox" id="text-waterfall-toggle"> Text waterfall</label>
 </div>
-<div class="nav-item" id="instance-item" hidden>
-<label for="instance">Instance:</label>
-<select id="instance"></select>
-</div>
 <div class="nav-item">
-<label for="filter">Glyphs:</label>
-<input type="text" id="filter" placeholder="Filter by name">
+<table class="nav-table"><tr>
+<td><label for="filter">Glyphs</label></td>
+<td><input type="text" id="filter" placeholder="Filter by name"></td>
+</tr></table>
 </div>
 </div>
 <div id="content">
@@ -147,10 +176,78 @@ function sizeRange(min, max) {
   for (var size = min; size <= max; size++) sizes.push(size);
   return sizes;
 }
+// Sizes as they're given when printing pages: ranges and sizes, separated by
+// commas, e.g. "8-64", "12, 18, 48" or "8-12, 18, 24-30", from 1 to MAX_SIZE ppem.
+// Returns them in order, without repeats, or null if they can't be read.
+function parseSizes(text) {
+  var parts = String(text).split(",");
+  var found = {};
+  var sizes = [];
+  for (var i = 0; i < parts.length; i++) {
+    var part = parts[i].replace(/^\s+|\s+$/g, "");
+    if (!part) continue;
+    var match = /^(\d+)(?:\s*[-\u2013]\s*(\d+))?$/.exec(part);
+    if (!match) return null;
+    var min = Number(match[1]);
+    var max = match[2] === undefined ? min : Number(match[2]);
+    if (min < 1 || min > max || max > MAX_SIZE) return null;
+    for (var size = min; size <= max; size++) {
+      if (!found[size]) {
+        found[size] = true;
+        sizes.push(size);
+      }
+    }
+  }
+  if (!sizes.length) return null;
+  return sizes.sort(function (a, b) {
+    return a - b;
+  });
+}
+
+// The sizes, with runs as ranges, e.g. "8–12, 18 ppem"
+function formatSizes(sizes) {
+  var parts = [];
+  for (var i = 0; i < sizes.length; i++) {
+    var start = sizes[i];
+    while (i + 1 < sizes.length && sizes[i + 1] === sizes[i] + 1) i++;
+    parts.push(start === sizes[i] ? String(start) : start + "\u2013" + sizes[i]);
+  }
+  return parts.join(", ") + " ppem";
+}
+
+// The sizes of a waterfall, in ppem: as they're typed in its field (see
+// parseSizes()), and the sizes themselves
+function waterfallSizes(inputId, defaultText) {
+  return {
+    input: document.getElementById(inputId),
+    text: defaultText,
+    sizes: parseSizes(defaultText),
+    // The field's text when it last changed
+    lastText: defaultText
+  };
+}
+
+// Uses sizes typed in a waterfall's field, or given in the URL or the session, if
+// they can be read. Returns whether they could.
+function setSizes(waterfall, text) {
+  var sizes = parseSizes(text);
+  if (!sizes) return false;
+  waterfall.text = String(text);
+  waterfall.sizes = sizes;
+  return true;
+}
+
+// Shows the sizes in the waterfall's field
+function showSizes(waterfall) {
+  waterfall.input.value = waterfall.lastText = waterfall.text;
+  waterfall.input.className = "sizes-input";
+}
+
 var PPEM_SIZES = sizeRange(8, 64).concat([72, 96]);
-// The sizes of the waterfalls, which the URL can change (see applyUrlSettings())
-var DEFAULT_WATERFALL_SIZES = sizeRange(8, 64);
-var WATERFALL_SIZES = DEFAULT_WATERFALL_SIZES;
+var MAX_SIZE = 200;
+// The sizes of the text's waterfall and of a glyph's
+var textSizes = waterfallSizes("text-sizes", "10-14,16,18,21,36,48");
+var glyphSizes = waterfallSizes("glyph-sizes", "8-56");
 var DEFAULT_PPEM = 48;
 // The settings are kept for the browser tab's session, so they stay the same when
 // another font's page is opened in the same tab (e.g. in a report's frame)
@@ -238,7 +335,7 @@ if (!/Win/.test(navigator.userAgent)) {
 PPEM_SIZES.forEach(function (ppem) {
   var option = document.createElement("option");
   option.value = String(ppem);
-  option.textContent = ppem + " ppem";
+  option.textContent = String(ppem);
   ppemSelect.appendChild(option);
 });
 ppemSelect.value = String(DEFAULT_PPEM);
@@ -268,6 +365,10 @@ function loadSettings() {
     textChoice = "custom";
   }
   textWaterfall = settings.textWaterfall === true;
+  if (typeof settings.sizes === "string") setSizes(textSizes, settings.sizes);
+  if (typeof settings.glyphSizes === "string") {
+    setSizes(glyphSizes, settings.glyphSizes);
+  }
   var index = indexWhere(DATA.glyphs, function (g) {
     return glyphMatches(g, settings.glyph);
   });
@@ -282,6 +383,8 @@ function saveSettings() {
     text: editedText,
     textChoice: textChoice,
     textWaterfall: textWaterfall,
+    sizes: textSizes.text,
+    glyphSizes: glyphSizes.text,
     glyph: selectedGlyph ? selectedGlyph.name : null
   };
   try {
@@ -316,7 +419,10 @@ function hashParam(name) {
 // - text: the sample text, "all", "basic" or "custom"
 // - custom: the custom text, which makes it the sample text
 // - waterfall: "1" for the text waterfall, "0" for the text at the font size
-// - sizes: the waterfalls' sizes, e.g. "9-24" (8-64 by default)
+// - sizes: the text waterfall's sizes, as in the Text Waterfall field, e.g.
+//   "9-24" or "12,18,48" (10-14,16,18,21,36,48 by default)
+// - glyphsizes: a glyph's waterfall's sizes, as in the Glyph Waterfall field
+//   (8-56 by default)
 // - glyph: the glyph shown in a waterfall, by its name (empty for none)
 // - filter: the glyphs' filter
 // - capture: "1" to show only the samples, for screenshots
@@ -348,12 +454,10 @@ function applyUrlSettings() {
   }
   var waterfall = hashParam("waterfall");
   if (waterfall === "1" || waterfall === "0") textWaterfall = waterfall === "1";
-  // Like capture, the sizes aren't kept for the session
-  var sizes = /^(\d+)-(\d+)$/.exec(hashParam("sizes") || "");
-  WATERFALL_SIZES =
-    sizes && Number(sizes[1]) >= 1 && Number(sizes[1]) <= Number(sizes[2])
-      ? sizeRange(Number(sizes[1]), Math.min(Number(sizes[2]), 200))
-      : DEFAULT_WATERFALL_SIZES;
+  var sizes = hashParam("sizes");
+  if (sizes !== null) setSizes(textSizes, sizes);
+  var glyphSizesParam = hashParam("glyphsizes");
+  if (glyphSizesParam !== null) setSizes(glyphSizes, glyphSizesParam);
   var glyphParam = hashParam("glyph");
   if (glyphParam !== null) {
     var glyphIndex = indexWhere(DATA.glyphs, function (g) {
@@ -371,6 +475,8 @@ function applyUrlSettings() {
 
   textChoiceSelect.value = textChoice;
   textWaterfallToggle.checked = textWaterfall;
+  showSizes(textSizes);
+  showSizes(glyphSizes);
   textSample.textContent = sampleText();
   // Editing isn't needed in screenshots, and would show a caret
   textSample.contentEditable = capture ? "false" : "true";
@@ -446,12 +552,6 @@ function title(parts) {
     .join(" ");
 }
 
-function waterfallRange() {
-  return (
-    WATERFALL_SIZES[0] + "–" + WATERFALL_SIZES[WATERFALL_SIZES.length - 1] + " ppem"
-  );
-}
-
 // How to use a part of the page, left out of its title in screenshots
 function hint(text) {
   return capture ? "" : " (" + text + ")";
@@ -462,11 +562,11 @@ function renderWaterfall() {
   if (!selectedGlyph) return;
   document.getElementById("waterfall-title").textContent = title([
     glyphLabel(selectedGlyph),
-    waterfallRange()
+    formatSizes(glyphSizes.sizes)
   ]);
   setChildren(
     document.getElementById("waterfall-samples"),
-    WATERFALL_SIZES.map(function (ppem) {
+    glyphSizes.sizes.map(function (ppem) {
       var cell = document.createElement("span");
       var label = document.createElement("span");
       label.className = "size-label";
@@ -491,7 +591,7 @@ function textElements() {
 function renderText() {
   var ppem = Number(ppemSelect.value);
   document.getElementById("text-title").textContent =
-    title([textWaterfall ? waterfallRange() : ppem + " ppem"]) +
+    title([textWaterfall ? formatSizes(textSizes.sizes) : ppem + " ppem"]) +
     hint("click the text to edit it");
   setHidden(textSample, textWaterfall);
   setHidden(textWaterfallDiv, !textWaterfall);
@@ -503,7 +603,7 @@ function renderText() {
   var text = sampleText();
   setChildren(
     textWaterfallDiv,
-    WATERFALL_SIZES.map(function (size) {
+    textSizes.sizes.map(function (size) {
       var line = document.createElement("div");
       line.className = "text-line";
       var label = document.createElement("span");
@@ -630,6 +730,28 @@ var lastFilter = filterInput.value;
     filterChanged();
   });
 });
+// A waterfall changes as its sizes are typed, once they can be read
+function listenForSizes(waterfall, render) {
+  ["input", "keyup", "change"].forEach(function (type) {
+    waterfall.input.addEventListener(type, function () {
+      if (waterfall.input.value === waterfall.lastText) return;
+      waterfall.lastText = waterfall.input.value;
+      if (!setSizes(waterfall, waterfall.input.value)) {
+        waterfall.input.className = "sizes-input invalid";
+        return;
+      }
+      waterfall.input.className = "sizes-input";
+      saveSettings();
+      render();
+    });
+  });
+  // Sizes that can't be read go back to the ones shown
+  waterfall.input.addEventListener("blur", function () {
+    showSizes(waterfall);
+  });
+}
+listenForSizes(textSizes, renderText);
+listenForSizes(glyphSizes, renderWaterfall);
 listenForEdits(textSample);
 textChoiceSelect.addEventListener("change", function () {
   // The custom text starts as the text that's shown
