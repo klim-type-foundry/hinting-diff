@@ -12,8 +12,9 @@ dynamic = ["version"]
 description = "Compare the TrueType hinting of two versions of a font in a browser"
 authors = [{ name = "Klim Type Foundry" }]
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE.txt"]
+# The page includes Adobe NotDef and Adobe Blank, under the SIL Open Font License
+license = "Apache-2.0 AND OFL-1.1"
+license-files = ["LICENSE.txt", "src/hinting_diff/fonts/*-LICENSE.*"]
 requires-python = ">=3.11"
 keywords = ["fonts", "truetype", "hinting", "diff"]
 classifiers = [
@@ -67,7 +68,7 @@ version = { file = "VERSION" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-hinting_diff = ["py.typed", "page.html"]
+hinting_diff = ["py.typed", "page.html", "fonts/*"]
 
 [tool.uv]
 required-version = ">=0.13.4"

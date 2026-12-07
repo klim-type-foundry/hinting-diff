@@ -1,5 +1,8 @@
+import base64
+import io
 import json
 import re
+from importlib import resources
 from pathlib import Path
 
 import pytest
@@ -263,6 +266,32 @@ def test_write_hinting_page_escapes(font_factory, tmp_path):
     assert 'src: url("hinting-new-A%3Cb%3E%26%22%20%231.ttf")' in page
     # The titles are built from the fonts' names, in the page's data
     assert "var TITLE" not in page
+
+
+@pytest.mark.parametrize(
+    ("family", "filename", "licence"),
+    [
+        ("Adobe NotDef", "AND-Regular.otf", "AND-LICENSE.md"),
+        ("Adobe Blank", "AdobeBlank.otf", "AdobeBlank-LICENSE.txt"),
+    ],
+)
+def test_write_hinting_page_fallback_fonts(
+    font_path, tmp_path, family, filename, licence
+):
+    # The fonts for missing glyphs and characters are in the page, so it works
+    # without an internet connection, with their licences in the package
+    page = write_hinting_page(font_path, font_path, tmp_path).read_text()
+    match = re.search(
+        rf'font-family: "{family}"; src: url\("data:font/otf;base64,([^"]+)"\)', page
+    )
+    assert match is not None
+    fonts = resources.files("hinting_diff").joinpath("fonts")
+    assert base64.b64decode(match[1]) == fonts.joinpath(filename).read_bytes()
+    assert TTFont(io.BytesIO(base64.b64decode(match[1])))["name"].getDebugName(1) == (
+        family
+    )
+    assert "https://" not in re.sub(r"/\*.*?\*/", "", page, flags=re.DOTALL)
+    assert "SIL Open Font License" in fonts.joinpath(licence).read_text("utf-8")
 
 
 # Syntax and methods that old browsers don't support, e.g. Internet Explorer 11,

@@ -3,6 +3,7 @@ Writes a page to compare the TrueType hinting of two versions of a font in a
 browser.
 """
 
+import base64
 import html
 import json
 import os
@@ -207,6 +208,18 @@ def _css_url(filename: str) -> str:
     return urllib.parse.quote(filename)
 
 
+def _font_data_url(filename: str) -> str:
+    """
+    Returns a font from the package's fonts folder as a data URL, for a CSS url()
+    in the page, so the page needs no internet connection. The fonts are Adobe
+    NotDef (https://github.com/adobe-fonts/adobe-notdef, at commit 1f1f863) and
+    Adobe Blank (https://github.com/adobe-fonts/adobe-blank, at commit 19279e6),
+    under the SIL Open Font License 1.1, with their licences next to them.
+    """
+    font_data = resources.files("hinting_diff").joinpath("fonts", filename).read_bytes()
+    return "data:font/otf;base64," + base64.b64encode(font_data).decode("ascii")
+
+
 def _script_json(value: object) -> str:
     # Escape "</" so the data can't close the script element
     return json.dumps(value).replace("</", "<\\/")
@@ -283,6 +296,8 @@ def write_hinting_page(
         template.replace("{{title}}", html.escape(after_path.name))
         .replace("{{before_font}}", _css_url(before_font_name))
         .replace("{{after_font}}", _css_url(after_font_name))
+        .replace("{{notdef_font}}", _font_data_url("AND-Regular.otf"))
+        .replace("{{blank_font}}", _font_data_url("AdobeBlank.otf"))
         .replace("{{hinting_json}}", _script_json(data)),
         encoding="utf-8",
     )

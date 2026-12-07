@@ -11,16 +11,15 @@
 @font-face { font-family: "hinting-new"; src: url("{{after_font}}"); }
 /* As on diffenator2's pages, characters that aren't in a font are shown with
    Adobe NotDef (https://github.com/adobe-fonts/adobe-notdef), which shows every
-   character as a .notdef, rather than with another font. It's loaded from the
-   same address as diffenator2's, so it needs an internet connection. */
-@font-face { font-family: "Adobe NotDef";
-  src: url("https://cdn.jsdelivr.net/gh/adobe-fonts/adobe-notdef/AND-Regular.ttf"); }
+   character as a .notdef, rather than with another font. It's in the page, so
+   the page works without an internet connection. Licensed under the SIL Open
+   Font License 1.1 (https://openfontlicense.org), Copyright 2016-2019 Adobe. */
+@font-face { font-family: "Adobe NotDef"; src: url("{{notdef_font}}"); }
 /* In the sample text, characters that aren't in a font are left out rather than
    shown as a .notdef: Adobe Blank (https://github.com/adobe-fonts/adobe-blank)
-   shows every character as an empty glyph with no width. It's loaded from the
-   same place as Adobe NotDef. */
-@font-face { font-family: "Adobe Blank";
-  src: url("https://cdn.jsdelivr.net/gh/adobe-fonts/adobe-blank/AdobeBlank.ttf"); }
+   shows every character as an empty glyph with no width. It's in the page too,
+   and licensed under the SIL Open Font License 1.1 as well. */
+@font-face { font-family: "Adobe Blank"; src: url("{{blank_font}}"); }
 /* The look of diffenator2's pages, so the page fits in with them in a report.
    These styles are adapted from diffenator2's templates/_base.html
    (https://github.com/googlefonts/diffenator2), Copyright Google LLC, licensed
@@ -894,8 +893,7 @@ if (document.fonts && document.fonts.load) {
       return document.fonts.load('16px "hinting-new"');
     })
     .then(function () {
-      // Only loaded if a character isn't in the fonts. Without an internet
-      // connection, it fails to load, and the page is ready anyway.
+      // In the page, so they load without an internet connection
       return document.fonts.load('16px "Adobe NotDef"', "\udb80\udc00");
     })
     .then(function () {

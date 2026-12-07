@@ -528,10 +528,11 @@ hover over it for both names. A glyph that's only in the old font comes after
 the glyph it came after in the old font. A glyph that's only in one of the fonts
 is shown in the other as a .notdef, with
 [Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef), as on
-diffenator2's pages, which load it from the internet. In the sample text, a
-character that a font doesn't have is left out instead, with
-[Adobe Blank](https://github.com/adobe-fonts/adobe-blank), loaded from the
-internet too.
+diffenator2's pages. In the sample text, a character that a font doesn't have is
+left out instead, with [Adobe Blank](https://github.com/adobe-fonts/adobe-blank).
+Both fonts are in the page, so it works without an internet connection. They're
+licensed under the SIL Open Font License 1.1, and their licences are in the
+package's `fonts` folder.
 
 ## Contributing
 
@@ -551,4 +552,10 @@ are adapted from diffenator2's.
 
 ## Licence
 
-[Apache License 2.0](https://github.com/klim-type-foundry/hinting-diff/blob/main/LICENSE.txt)
+[Apache License 2.0](https://github.com/klim-type-foundry/hinting-diff/blob/main/LICENSE.txt),
+except the fonts in
+[`src/hinting_diff/fonts`](https://github.com/klim-type-foundry/hinting-diff/tree/main/src/hinting_diff/fonts):
+[Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef) and
+[Adobe Blank](https://github.com/adobe-fonts/adobe-blank), Copyright Adobe,
+licensed under the [SIL Open Font License 1.1](https://openfontlicense.org), with
+their licences next to them.
