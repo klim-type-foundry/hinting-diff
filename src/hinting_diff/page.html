@@ -102,10 +102,16 @@ body { margin-left: 18px; }
 .glyph .sample { line-height: inherit; }
 .glyph:hover { background-color: #f0f0f0; }
 .glyph[aria-pressed="true"] { background-color: #e0e0e0; }
+/* The glyph's name and Unicode values, under it when the mouse is over it, like
+   diffenator2's tooltips (adapted from its templates/_base.html) */
+#glyph-tooltip { position: absolute; z-index: 200; background-color: black;
+  color: white; font-family: sans-serif; font-size: 9pt; line-height: 1.4;
+  text-align: left; white-space: nowrap; padding: 6px 10px;
+  pointer-events: none; }
 /* Capture mode (see applyUrlSettings()), for screenshots: only the samples, without
    the menus, the heading or the space kept for the menus */
 .capture #nav, .capture h2, .capture #platform-warning, .capture #font-strip,
-.capture #text-waterfall-toggle { display: none; }
+.capture #text-waterfall-toggle, .capture #glyph-tooltip { display: none; }
 .capture body { margin-left: 8px; }
 .capture #text-sample, .capture #text-waterfall, .capture #waterfall-samples,
 .capture #glyphs { margin-right: 0; }
@@ -173,6 +179,7 @@ hinting on Windows, so open this page on Windows to inspect it.</p>
 <div class="box-title" id="waterfall-title"></div>
 <div id="waterfall-samples"></div>
 </div>
+<div id="glyph-tooltip" hidden></div>
 <div class="box" id="glyphs-box">
 <div class="box-title" id="glyphs-title"></div>
 <div id="glyphs"></div>
@@ -194,6 +201,7 @@ var textChoiceSelect = document.getElementById("text-choice");
 var textWaterfallToggle = document.getElementById("text-waterfall-toggle");
 var textWaterfallDiv = document.getElementById("text-waterfall");
 var glyphsDiv = document.getElementById("glyphs");
+var glyphTooltip = document.getElementById("glyph-tooltip");
 var glyphSizeStyle = document.getElementById("glyph-size-style");
 function sizeRange(min, max) {
   var sizes = [];
@@ -681,14 +689,64 @@ function setGlyphCellSize(ppem) {
     "line-height: " + size + "px; }";
 }
 
+// A Unicode value as it's usually written, e.g. "U+0041"
+function unicodeName(codepoint) {
+  var hex = codepoint.toString(16).toUpperCase();
+  while (hex.length < 4) hex = "0" + hex;
+  return "U+" + hex;
+}
+
+// The lines of a glyph's tooltip: its name, its old name if it was renamed, its
+// Unicode values, and last, in italic, whether it's only in one of the fonts
+function tooltipLines(glyph) {
+  var lines = [{ text: "name: " + glyph.name }];
+  if (glyph.oldName) lines.push({ text: "old name: " + glyph.oldName });
+  var unicodes = glyph.unicodes.map(unicodeName).join(", ");
+  lines.push({ text: "unicode: " + (unicodes || "-") });
+  if (glyph.old === null) lines.push({ text: "not in old", note: true });
+  if (glyph.new === null) lines.push({ text: "not in new", note: true });
+  return lines;
+}
+
+// Shows a glyph's tooltip under its cell, moved left if it would go past the
+// window's right edge
+function showTooltip(glyph, button) {
+  setChildren(
+    glyphTooltip,
+    tooltipLines(glyph).map(function (line) {
+      var div = document.createElement("div");
+      div.textContent = line.text;
+      if (line.note) div.style.fontStyle = "italic";
+      return div;
+    })
+  );
+  setHidden(glyphTooltip, false);
+  var rect = button.getBoundingClientRect();
+  var scrollX = window.pageXOffset || document.documentElement.scrollLeft;
+  var scrollY = window.pageYOffset || document.documentElement.scrollTop;
+  var left = Math.min(
+    rect.left,
+    document.documentElement.clientWidth - glyphTooltip.offsetWidth - 4
+  );
+  glyphTooltip.style.left = Math.max(0, left) + scrollX + "px";
+  glyphTooltip.style.top = rect.bottom + scrollY + 2 + "px";
+}
+
+function hideTooltip() {
+  setHidden(glyphTooltip, true);
+}
+
 function glyphButton(glyph, ppem) {
   var button = document.createElement("button");
   button.type = "button";
   button.className = "glyph";
-  button.title = glyphLabel(glyph);
   button.setAttribute("aria-label", glyphLabel(glyph));
   button.setAttribute("aria-pressed", String(glyph === selectedGlyph));
   button.appendChild(glyphSample(glyph, ppem));
+  button.addEventListener("mouseenter", function () {
+    showTooltip(glyph, button);
+  });
+  button.addEventListener("mouseleave", hideTooltip);
   button.addEventListener("click", function () {
     selectedGlyph = glyph === selectedGlyph ? null : glyph;
     saveSettings();
@@ -703,6 +761,7 @@ function renderGlyphs() {
   var filter = filterInput.value.replace(/^\s+|\s+$/g, "").toLowerCase();
   setTitle("glyphs-title", ppem + " ppem");
   setGlyphCellSize(ppem);
+  hideTooltip();
   setChildren(
     glyphsDiv,
     DATA.glyphs

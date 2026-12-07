@@ -141,6 +141,7 @@ def test_write_hinting_page_renamed(font_factory, tmp_path):
         "oldName": "A",
         "old": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
         "new": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
+        "unicodes": [0x41],
     }
     assert "A" not in glyphs
 
@@ -205,7 +206,11 @@ def test_write_hinting_page(font_factory, tmp_path):
         "oldName": None,
         "old": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
         "new": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
+        "unicodes": [0x41],
     }
+    # Unencoded glyphs have no Unicode values, and removed ones have the old
+    # font's
+    assert glyphs["a.alt"]["unicodes"] == []
     assert glyphs["b.alt"]["old"] is None
     # A glyph that was removed comes after the glyph it came after in the old font
     assert [glyph["name"] for glyph in data["glyphs"]] == [
@@ -222,6 +227,7 @@ def test_write_hinting_page(font_factory, tmp_path):
         "oldName": None,
         "old": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("B"),
         "new": None,
+        "unicodes": [0x42],
     }
     assert ".notdef" not in glyphs
     # Glyphs that are only in one font are shown with a codepoint neither font's
