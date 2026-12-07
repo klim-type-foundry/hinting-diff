@@ -271,6 +271,8 @@ var SETTINGS_KEY = "hinting-diff";
 // Like diffenator2's pages, one font is shown at a time, so switching between
 // them shows what changed
 var font = "old";
+// The glyph whose waterfall is shown: none until one is clicked, and none again
+// when the page is opened or refreshed
 var selectedGlyph = null;
 // The sample text: every character the font encodes ("all"), Basic Latin
 // ("basic"), or the text as it's been edited ("custom")
@@ -385,10 +387,6 @@ function loadSettings() {
   if (typeof settings.glyphSizes === "string") {
     setSizes(glyphSizes, settings.glyphSizes);
   }
-  var index = indexWhere(DATA.glyphs, function (g) {
-    return glyphMatches(g, settings.glyph);
-  });
-  selectedGlyph = index >= 0 ? DATA.glyphs[index] : null;
 }
 
 function saveSettings() {
@@ -400,8 +398,7 @@ function saveSettings() {
     textChoice: textChoice,
     textWaterfall: textWaterfall,
     sizes: textSizes.text,
-    glyphSizes: glyphSizes.text,
-    glyph: selectedGlyph ? selectedGlyph.name : null
+    glyphSizes: glyphSizes.text
   };
   try {
     sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -556,6 +553,7 @@ function glyphLabel(glyph) {
 
 // A glyph that was renamed is found by its old name too
 function glyphMatches(glyph, name) {
+  if (!name) return false;
   return glyph.name === name || glyph.oldName === name;
 }
 

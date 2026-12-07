@@ -144,10 +144,11 @@ The page has:
   200 ppem).
 - For variable fonts, an **Instance** menu with the font's named instances.
 
-The size, font, text, waterfall sizes, filter and selected glyph are kept for
-the browser tab's session, so they stay the same when you open another font's
-page in the same tab. They can be given in the page's URL too (see
-[Settings in the URL](#settings-in-the-url)).
+The size, font, text, waterfall sizes and filter are kept for the browser tab's
+session, so they stay the same when you open another font's page in the same
+tab. They can be given in the page's URL too (see
+[Settings in the URL](#settings-in-the-url)). No glyph is selected when a page is
+opened or refreshed.
 
 Sizes are in device pixels, so they stay the same with browser zoom or display
 scaling (e.g. 150% in Windows), which change how many device pixels a CSS pixel
