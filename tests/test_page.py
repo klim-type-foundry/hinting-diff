@@ -1,5 +1,3 @@
-import base64
-import io
 import json
 import re
 from importlib import resources
@@ -339,18 +337,14 @@ def test_write_hinting_page_escapes(font_factory, tmp_path):
 def test_write_hinting_page_fallback_fonts(
     font_path, tmp_path, family, filename, licence
 ):
-    # The fonts for missing glyphs and characters are in the page, so it works
-    # without an internet connection, with their licences in the package
+    # The fonts for missing glyphs and characters are saved next to the page, so it
+    # works without an internet connection, with their licences in the package
     page = write_hinting_page(font_path, font_path, tmp_path).read_text()
-    match = re.search(
-        rf'font-family: "{family}"; src: url\("data:font/otf;base64,([^"]+)"\)', page
-    )
-    assert match is not None
+    assert f'font-family: "{family}"; src: url("hinting-{filename}")' in page
     fonts = resources.files("hinting_diff").joinpath("fonts")
-    assert base64.b64decode(match[1]) == fonts.joinpath(filename).read_bytes()
-    assert TTFont(io.BytesIO(base64.b64decode(match[1])))["name"].getDebugName(1) == (
-        family
-    )
+    copy = tmp_path.joinpath(f"hinting-{filename}")
+    assert copy.read_bytes() == fonts.joinpath(filename).read_bytes()
+    assert TTFont(copy)["name"].getDebugName(1) == family
     assert "https://" not in re.sub(r"/\*.*?\*/", "", page, flags=re.DOTALL)
     assert "SIL Open Font License" in fonts.joinpath(licence).read_text("utf-8")
 

@@ -47,7 +47,8 @@ hinting-diff old/Family-Regular.ttf new/Family-Regular.ttf -o hinting-diff/
 ```
 
 This writes `hinting-diff/Family-Regular-hinting.html`, with copies of both
-fonts next to it, and prints the page's path. Open it in a browser on Windows.
+fonts and of the two fonts it uses for missing glyphs and characters next to it
+(see [How it works](#how-it-works)), and prints the page's path. Open it in a browser on Windows.
 
 To compare a family, give the folders of the old and the new fonts, or the fonts
 with `-fb`/`--fonts-before` and `-fa`/`--fonts-after`, as in
@@ -355,7 +356,9 @@ Its arguments are:
 
 It returns the page's path. The copies of the fonts are saved next to the page as
 `hinting-old-<new font's file name>` and `hinting-new-<new font's file name>`, so
-pages for several fonts can share a folder.
+pages for several fonts can share a folder. The fonts for missing glyphs and
+characters are saved next to it too, as `hinting-AND-Regular.otf` and
+`hinting-AdobeBlank.otf`.
 
 It doesn't check that the fonts exist first: a missing or broken font raises
 fontTools' or Python's own error (e.g. `FileNotFoundError`), and a font with too
@@ -532,7 +535,9 @@ is shown in the other as a .notdef, with
 [Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef), as on
 diffenator2's pages. In the sample text, a character that a font doesn't have is
 left out instead, with [Adobe Blank](https://github.com/adobe-fonts/adobe-blank).
-Both fonts are in the page, so it works without an internet connection. They're
+Both fonts are saved next to the page, as `hinting-AND-Regular.otf` and
+`hinting-AdobeBlank.otf`, so it works without an internet connection; keep them
+with the page if you move it. They're
 licensed under the SIL Open Font License 1.1, and their licences are in the
 package's `fonts` folder.
 
