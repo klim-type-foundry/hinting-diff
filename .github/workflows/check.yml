@@ -38,9 +38,18 @@ jobs:
       - name: Run type checks
         run: |
           mypy
+      # pytest's temporary files, including the screenshot tests' pages and
+      # screenshots, are kept, to see why a test failed
       - name: Run unit tests
         run: |
-          pytest
+          pytest --basetemp "$RUNNER_TEMP/pytest"
+      - name: Upload the test files of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-files-general
+          path: ${{ runner.temp }}/pytest
+          retention-days: 7
 
       # Build the sdist and wheel, and check that PyPI will accept and show them,
       # so a problem is found here rather than when releasing
@@ -84,4 +93,11 @@ jobs:
           mypy
       - name: Run unit tests
         run: |
-          pytest
+          pytest --basetemp "$RUNNER_TEMP/pytest"
+      - name: Upload the test files of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-files-python-${{ matrix.python }}
+          path: ${{ runner.temp }}/pytest
+          retention-days: 7
