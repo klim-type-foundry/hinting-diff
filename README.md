@@ -528,7 +528,10 @@ hover over it for both names. A glyph that's only in the old font comes after
 the glyph it came after in the old font. A glyph that's only in one of the fonts
 is shown in the other as a .notdef, with
 [Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef), as on
-diffenator2's pages, which load it from the internet.
+diffenator2's pages, which load it from the internet. In the sample text, a
+character that a font doesn't have is left out instead, with
+[Adobe Blank](https://github.com/adobe-fonts/adobe-blank), loaded from the
+internet too.
 
 ## Contributing
 

@@ -15,6 +15,12 @@
    same address as diffenator2's, so it needs an internet connection. */
 @font-face { font-family: "Adobe NotDef";
   src: url("https://cdn.jsdelivr.net/gh/adobe-fonts/adobe-notdef/AND-Regular.ttf"); }
+/* In the sample text, characters that aren't in a font are left out rather than
+   shown as a .notdef: Adobe Blank (https://github.com/adobe-fonts/adobe-blank)
+   shows every character as an empty glyph with no width. It's loaded from the
+   same place as Adobe NotDef. */
+@font-face { font-family: "Adobe Blank";
+  src: url("https://cdn.jsdelivr.net/gh/adobe-fonts/adobe-blank/AdobeBlank.ttf"); }
 /* The look of diffenator2's pages, so the page fits in with them in a report.
    These styles are adapted from diffenator2's templates/_base.html
    (https://github.com/googlefonts/diffenator2), Copyright Google LLC, licensed
@@ -77,6 +83,8 @@ body { margin-left: 18px; }
 .text-line .size-label { margin-bottom: 4pt; }
 .font-old { font-family: "hinting-old", "Adobe NotDef"; }
 .font-new { font-family: "hinting-new", "Adobe NotDef"; }
+.box-text.font-old { font-family: "hinting-old", "Adobe Blank"; }
+.box-text.font-new { font-family: "hinting-new", "Adobe Blank"; }
 .size-label { display: block; font-size: 7pt; color: #888; }
 /* Margins rather than `gap`, which old browsers don't support in flex layouts */
 #waterfall-samples { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap;
@@ -808,8 +816,8 @@ window.addEventListener("resize", render);
 render();
 
 // For tools that take screenshots of the page: `data-ready` is set on the <html>
-// element once both fonts, and Adobe NotDef, have loaded. Browsers without the
-// CSS Font Loading API set it when the page has loaded.
+// element once both fonts, Adobe NotDef and Adobe Blank have loaded. Browsers
+// without the CSS Font Loading API set it when the page has loaded.
 function setReady() {
   document.documentElement.setAttribute("data-ready", "true");
 }
@@ -824,6 +832,9 @@ if (document.fonts && document.fonts.load) {
       // Only loaded if a character isn't in the fonts. Without an internet
       // connection, it fails to load, and the page is ready anyway.
       return document.fonts.load('16px "Adobe NotDef"', "\udb80\udc00");
+    })
+    .then(function () {
+      return document.fonts.load('16px "Adobe Blank"', "\udb80\udc00");
     })
     .then(setReady, setReady);
 } else {
