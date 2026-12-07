@@ -38,8 +38,8 @@ jobs:
       - name: Run type checks
         run: |
           mypy
-      # pytest's temporary files, including the screenshot tests' pages and
-      # screenshots, are kept, to see why a test failed
+      # pytest's temporary files are kept, so the screenshot tests' pages and
+      # screenshots can be uploaded, to see why a test failed
       - name: Run unit tests
         run: |
           pytest --basetemp "$RUNNER_TEMP/pytest"
@@ -48,7 +48,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-files-general
-          path: ${{ runner.temp }}/pytest
+          # Only the screenshot tests' files, as other tests' file names can have
+          # characters that artifacts don't allow, e.g. '"'
+          path: ${{ runner.temp }}/pytest/*screenshot*
           retention-days: 7
 
       # Build the sdist and wheel, and check that PyPI will accept and show them,
@@ -99,5 +101,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-files-python-${{ matrix.python }}
-          path: ${{ runner.temp }}/pytest
+          # Only the screenshot tests' files, as other tests' file names can have
+          # characters that artifacts don't allow, e.g. '"'
+          path: ${{ runner.temp }}/pytest/*screenshot*
           retention-days: 7
