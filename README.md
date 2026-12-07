@@ -72,9 +72,9 @@ options:
 
 ```text
 usage: 
-  hinting-diff [-h] [-o OUT] [--screenshot ...] [--version] BEFORE AFTER
-  hinting-diff [-h] [-o OUT] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  hinting-diff [-h] [-o OUT] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
+  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
+  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
+  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
 
 Write pages to compare the TrueType hinting of two versions of fonts. Give the
 old and new font, or folders of them, or several fonts with -fb and -fa: fonts
@@ -99,6 +99,10 @@ options:
   -o OUT, --out OUT, --output OUT
                         folder for the pages and copies of the fonts (default:
                         hinting-diff)
+  --old-names FILE      a JSON file of renamed glyphs' old names, by their new
+                        name, e.g. {"Ahookabove": "Ahoi"}, to show them in the
+                        same place in the old and the new font. Glyphs are
+                        matched by name, and by Unicode value, too
   --version             show program's version number and exit
 
 screenshots:
@@ -334,6 +338,9 @@ Its arguments are:
   it doesn't exist yet.
 - `page_name` (optional): the page's file name. By default, it's the new font's
   name with `-hinting.html`, e.g. `Family-Regular-hinting.html`.
+- `old_names` (optional): renamed glyphs' old names, by their new name, e.g.
+  `{"Ahookabove": "Ahoi"}`, from the tool that renamed them, to match them (see
+  [How it works](#how-it-works)).
 
 It returns the page's path. The copies of the fonts are saved next to the page as
 `hinting-old-<new font's file name>` and `hinting-new-<new font's file name>`, so
@@ -415,6 +422,12 @@ The functions the page is made with can be used on their own:
   glyph mapped to a Private Use Area codepoint (see
   [How it works](#how-it-works)), and returns a `dict` of each glyph's name and
   codepoint. `.notdef` isn't mapped.
+- `match_glyphs(before_font, after_font, old_names=None)` matches the glyphs of
+  an old and a new `TTFont`, by their old names in `old_names`, by name, or by
+  Unicode value if they were renamed (see
+  [How it works](#how-it-works)), and returns them in the page's order as a
+  `list` of `(old name, new name)`, with `None` for a glyph that's only in one of
+  the fonts.
 - `get_sample_text(font)` returns every character a `TTFont` encodes, in
   codepoint order, without combining marks or characters that show nothing.
 - `get_named_instances(font)` returns a variable `TTFont`'s named instances as a
@@ -491,7 +504,17 @@ Only their `cmap` table changes: the other tables, including `glyf`, `fpgm`,
 variable font swaps with feature variations (`rvrn`) at the selected instance
 show the swapped glyph, as they would in use.
 
-A glyph that's only in one of the fonts is shown in the other as a .notdef, with
+The glyphs are shown in the new font's glyph order, each in the same place in
+both fonts. Glyphs that were renamed are matched by their old names, if you give
+them with `--old-names` (or `old_names`), e.g. from the tool that renamed them.
+A glyph can be matched with an old glyph it was copied from too, even if that
+old glyph is still in the new font. Otherwise, a glyph that was renamed is
+matched by its Unicode value, e.g.
+`Ahoi` in the old font and `Ahookabove` in the new one, if both are U+1EA2, and
+so are its variants named with a suffix, e.g. `Ahoi.sc` and `Ahookabove.sc`;
+hover over it for both names. A glyph that's only in the old font comes after
+the glyph it came after in the old font. A glyph that's only in one of the fonts
+is shown in the other as a .notdef, with
 [Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef), as on
 diffenator2's pages, which load it from the internet.
 

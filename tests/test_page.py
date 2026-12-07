@@ -10,6 +10,7 @@ from hinting_diff import (
     add_glyph_codepoints,
     get_named_instances,
     get_sample_text,
+    match_glyphs,
     write_hinting_page,
     write_index_page,
 )
@@ -59,6 +60,90 @@ def test_add_glyph_codepoints(font_factory, tmp_path, variable):
     assert again_cmap.getBestCmap() == output_cmap
 
 
+def rename_glyphs(font_path: Path, names: dict[str, str]) -> Path:
+    """Renames glyphs in a font, keeping their Unicode values."""
+    font = TTFont(font_path)
+    font.setGlyphOrder([names.get(n, n) for n in font.getGlyphOrder()])
+    for table in font["cmap"].tables:
+        table.cmap = {c: names.get(n, n) for c, n in table.cmap.items()}
+    for tag in ("glyf", "hmtx"):
+        table = font[tag]
+        items = table.glyphs if tag == "glyf" else table.metrics
+        for old_name, new_name in names.items():
+            if old_name in items:
+                items[new_name] = items.pop(old_name)
+    font["glyf"].glyphOrder = font.getGlyphOrder()
+    font.save(font_path)
+    return font_path
+
+
+def test_match_glyphs(font_factory):
+    # The old font has "B", which was removed, and "a.alt.ss01"
+    before_path = font_factory(
+        "before/Test-Regular.ttf", glyph_order=[*GLYPH_ORDER, "a.alt.ss01", "x"]
+    )
+    # The new font renames "a" (U+0061) and its variants, and "x", which isn't
+    # encoded, so it can't be matched
+    after_path = rename_glyphs(
+        font_factory(
+            "after/Test-Regular.ttf",
+            glyph_order=[n for n in GLYPH_ORDER if n != "B"] + ["a.alt.ss01", "y"],
+        ),
+        {"a": "a.new", "a.alt": "a.new.alt", "a.alt.ss01": "a.new.alt.ss01"},
+    )
+
+    assert match_glyphs(TTFont(before_path), TTFont(after_path)) == [
+        ("space", "space"),
+        ("A", "A"),
+        ("B", None),
+        ("a", "a.new"),
+        ("acutecomb", "acutecomb"),
+        ("a.alt", "a.new.alt"),
+        ("a.alt.ss01", "a.new.alt.ss01"),
+        # After the glyph before it in the old font, as it was removed
+        ("x", None),
+        (None, "y"),
+    ]
+
+
+def test_match_glyphs_old_names(font_factory):
+    # "x" was renamed "y", and "a.alt" was copied to "b.alt", and is still there
+    before_path = font_factory(
+        "before/Test-Regular.ttf", glyph_order=[*GLYPH_ORDER, "x"]
+    )
+    after_path = font_factory(
+        "after/Test-Regular.ttf", glyph_order=[*GLYPH_ORDER, "b.alt", "y"]
+    )
+    old_names = {
+        "y": "x",
+        "b.alt": "a.alt",
+        # Names that aren't in the fonts are left out
+        "z": "x",
+        "A": "missing",
+    }
+
+    glyphs = match_glyphs(TTFont(before_path), TTFont(after_path), old_names)
+
+    assert glyphs[-3:] == [("a.alt", "a.alt"), ("a.alt", "b.alt"), ("x", "y")]
+    assert ("A", "A") in glyphs
+
+
+def test_write_hinting_page_renamed(font_factory, tmp_path):
+    before_path = font_factory("before/Test-Regular.ttf")
+    after_path = rename_glyphs(font_factory("after/Test-Regular.ttf"), {"A": "A.new"})
+
+    page_path = write_hinting_page(before_path, after_path, tmp_path)
+
+    glyphs = {glyph["name"]: glyph for glyph in page_data(page_path)["glyphs"]}
+    assert glyphs["A.new"] == {
+        "name": "A.new",
+        "oldName": "A",
+        "old": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
+        "new": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
+    }
+    assert "A" not in glyphs
+
+
 def test_get_sample_text(font_path):
     font = TTFont(font_path)
     # Format, control and space characters are left out too
@@ -100,13 +185,24 @@ def test_write_hinting_page(font_factory, tmp_path):
     glyphs = {glyph["name"]: glyph for glyph in data["glyphs"]}
     assert glyphs["A"] == {
         "name": "A",
+        "oldName": None,
         "old": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
         "new": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("A"),
     }
     assert glyphs["b.alt"]["old"] is None
-    # Glyphs that were removed come last
-    assert data["glyphs"][-1] == {
+    # A glyph that was removed comes after the glyph it came after in the old font
+    assert [glyph["name"] for glyph in data["glyphs"]] == [
+        "space",
+        "A",
+        "B",
+        "a",
+        "acutecomb",
+        "a.alt",
+        "b.alt",
+    ]
+    assert glyphs["B"] == {
         "name": "B",
+        "oldName": None,
         "old": GLYPH_CODEPOINT_START + GLYPH_ORDER.index("B"),
         "new": None,
     }

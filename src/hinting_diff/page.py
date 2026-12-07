@@ -8,6 +8,7 @@ import json
 import os
 import unicodedata
 import urllib.parse
+from collections.abc import Mapping
 from importlib import resources
 from pathlib import Path
 
@@ -64,6 +65,92 @@ def add_glyph_codepoints(font_path: Path, output_path: Path) -> dict[str, int]:
     return codepoints
 
 
+def match_glyphs(
+    before_font: TTFont,
+    after_font: TTFont,
+    old_names: Mapping[str, str] | None = None,
+) -> list[tuple[str | None, str | None]]:
+    """
+    Matches the glyphs of the old and the new version of a font, without .notdef,
+    and returns them in the order to show them, as (old name, new name), with None
+    for a glyph that's only in one of the fonts.
+
+    A glyph is matched by:
+
+    - its old name in `old_names` (a new glyph's name: its old glyph's name), e.g.
+      from the tool that renamed the glyphs. The old glyph can be matched with
+      more than one new glyph, e.g. a glyph and the copy made from it.
+    - its name.
+    - if it was renamed, its Unicode value, e.g. "Ahoi" in the old font and
+      "Ahookabove" in the new one, if both are U+1EA2. Its variants, named with a
+      suffix, are matched too, e.g. "Ahoi.sc" and "Ahookabove.sc".
+
+    The glyphs are in the new font's glyph order. A glyph that's only in the old
+    font comes after the glyph it came after in the old font's glyph order.
+    """
+    before_order = before_font.getGlyphOrder()[1:]
+    after_order = after_font.getGlyphOrder()[1:]
+    before_names = set(before_order)
+
+    # Each new glyph's old glyph
+    old_for_new: dict[str, str] = {
+        new_name: old_name
+        for new_name, old_name in (old_names or {}).items()
+        if new_name in after_order and old_name in before_names
+    }
+    for name in after_order:
+        if name in before_names and name not in old_for_new:
+            old_for_new[name] = name
+
+    # Renamed glyphs, among the glyphs that aren't matched yet
+    unmatched_old = before_names - set(old_for_new.values())
+    unmatched_new = {name for name in after_order if name not in old_for_new}
+    renamed: dict[str, str] = {}
+
+    def rename(old_name: str, new_name: str | None) -> None:
+        if (
+            new_name is not None
+            and new_name in unmatched_new
+            and old_name in unmatched_old
+            and old_name not in renamed
+            and new_name not in old_for_new
+        ):
+            renamed[old_name] = new_name
+            old_for_new[new_name] = old_name
+
+    after_cmap = after_font.getBestCmap()
+    for codepoint, old_name in sorted(before_font.getBestCmap().items()):
+        rename(old_name, after_cmap.get(codepoint))
+    for old_name in before_order:
+        base, dot, suffix = old_name.partition(".")
+        if dot and base in renamed:
+            rename(old_name, f"{renamed[base]}.{suffix}")
+
+    # Each matched old glyph's (first) new glyph
+    new_for_old: dict[str, str] = {}
+    for new_name in after_order:
+        if new_name in old_for_new:
+            new_for_old.setdefault(old_for_new[new_name], new_name)
+
+    # The old font's glyphs that aren't in the new one, after the glyph before them
+    # in the old font (by its new name), or None for the ones at the start
+    removed_after: dict[str | None, list[str]] = {}
+    previous: str | None = None
+    for name in before_order:
+        if name in new_for_old:
+            previous = new_for_old[name]
+        else:
+            removed_after.setdefault(previous, []).append(name)
+
+    glyphs: list[tuple[str | None, str | None]] = [
+        (name, None) for name in removed_after.get(None, [])
+    ]
+    for name in after_order:
+        glyphs.append((old_for_new.get(name), name))
+        glyphs.extend((removed, None) for removed in removed_after.get(name, []))
+    return glyphs
+
+
 def get_sample_text(font: TTFont) -> str:
     """
     Returns every character a font encodes, in codepoint order, for an overview of
@@ -109,13 +196,16 @@ def write_hinting_page(
     after_path: Path,
     output_path: Path,
     page_name: str | None = None,
+    old_names: Mapping[str, str] | None = None,
 ) -> Path:
     """
     Writes a page to inspect the TrueType hinting of two versions of a font on
     Windows: every glyph, encoded or not, in both fonts at a chosen size in pixels
     per em, and a waterfall of a glyph's sizes. The page and copies of the fonts are
     saved in `output_path`, and the page is named `page_name` (by default, the new
-    font's name with "-hinting.html"). Returns the page's path.
+    font's name with "-hinting.html"). Glyphs are matched by `old_names` (a new
+    glyph's name: its old glyph's name), if given, then by name, then by Unicode
+    value (see `match_glyphs()`). Returns the page's path.
     """
     output_path.mkdir(parents=True, exist_ok=True)
     page_path = output_path.joinpath(page_name or f"{after_path.stem}-hinting.html")
@@ -127,16 +217,19 @@ def write_hinting_page(
     after_codepoints = add_glyph_codepoints(
         after_path, output_path.joinpath(after_font_name)
     )
-    # The new font's glyph order, then glyphs that were removed
-    glyphs = [
-        {"name": name, "old": before_codepoints.get(name), "new": codepoint}
-        for name, codepoint in after_codepoints.items()
-    ] + [
-        {"name": name, "old": codepoint, "new": None}
-        for name, codepoint in before_codepoints.items()
-        if name not in after_codepoints
-    ]
+    before_font = TTFont(before_path, lazy=True)
     after_font = TTFont(after_path, lazy=True)
+    # Each glyph by its new name, and by its old name too if it was renamed
+    glyphs = [
+        {
+            "name": new_name or old_name,
+            "oldName": old_name if new_name and old_name != new_name else None,
+            "old": before_codepoints[old_name] if old_name else None,
+            "new": after_codepoints[new_name] if new_name else None,
+        }
+        for old_name, new_name in match_glyphs(before_font, after_font, old_names)
+    ]
+    before_font.close()
     instances = [
         {"name": name, "coords": coords}
         for name, coords in get_named_instances(after_font)

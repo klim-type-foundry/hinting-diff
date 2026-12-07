@@ -271,7 +271,7 @@ function loadSettings() {
   }
   textWaterfall = settings.textWaterfall === true;
   var index = indexWhere(DATA.glyphs, function (g) {
-    return g.name === settings.glyph;
+    return glyphMatches(g, settings.glyph);
   });
   selectedGlyph = index >= 0 ? DATA.glyphs[index] : null;
 }
@@ -359,7 +359,7 @@ function applyUrlSettings() {
   var glyphParam = hashParam("glyph");
   if (glyphParam !== null) {
     var glyphIndex = indexWhere(DATA.glyphs, function (g) {
-      return g.name === glyphParam;
+      return glyphMatches(g, glyphParam);
     });
     selectedGlyph = glyphIndex >= 0 ? DATA.glyphs[glyphIndex] : null;
   }
@@ -431,7 +431,13 @@ function glyphSample(glyph, ppem) {
 function glyphLabel(glyph) {
   if (glyph.old === null) return glyph.name + " (not in old)";
   if (glyph.new === null) return glyph.name + " (not in new)";
+  if (glyph.oldName) return glyph.name + " (old: " + glyph.oldName + ")";
   return glyph.name;
+}
+
+// A glyph that was renamed is found by its old name too
+function glyphMatches(glyph, name) {
+  return glyph.name === name || glyph.oldName === name;
 }
 
 function title(parts) {
@@ -555,7 +561,11 @@ function renderGlyphs() {
     glyphsDiv,
     DATA.glyphs
       .filter(function (glyph) {
-        return !filter || glyph.name.toLowerCase().indexOf(filter) >= 0;
+        return (
+          !filter ||
+          glyph.name.toLowerCase().indexOf(filter) >= 0 ||
+          (glyph.oldName && glyph.oldName.toLowerCase().indexOf(filter) >= 0)
+        );
       })
       .map(function (glyph) {
         return glyphButton(glyph, ppem);

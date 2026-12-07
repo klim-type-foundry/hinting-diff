@@ -1,4 +1,5 @@
 import argparse
+import json
 import re
 import sys
 import tempfile
@@ -19,9 +20,9 @@ from hinting_diff.screenshot import (
 )
 
 _USAGE = """
-  %(prog)s [-h] [-o OUT] [--screenshot ...] [--version] BEFORE AFTER
-  %(prog)s [-h] [-o OUT] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  %(prog)s [-h] [-o OUT] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]"""
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]"""
 
 
 @dataclass(frozen=True)
@@ -110,6 +111,14 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("hinting-diff"),
         help="folder for the pages and copies of the fonts (default: hinting-diff)",
     )
+    parser.add_argument(
+        "--old-names",
+        type=Path,
+        metavar="FILE",
+        help="a JSON file of renamed glyphs' old names, by their new name, e.g. "
+        '{"Ahookabove": "Ahoi"}, to show them in the same place in the old and the '
+        "new font. Glyphs are matched by name, and by Unicode value, too",
+    )
     screenshot_group = parser.add_argument_group(
         "screenshots",
         "Take screenshots of each page in the old and the new font, in OUT/screenshots, "
@@ -147,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
+    old_names = _read_old_names(parser, args.old_names) if args.old_names else None
     screenshot_options = (
         _ScreenshotOptions(
             args.screenshot_sizes, args.screenshot_ppem, args.screenshot_text
@@ -181,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.output,
                 args.commit,
                 screenshot_options,
+                old_names,
             )
     if args.paths:
         if args.fonts_before or args.fonts_after:
@@ -196,8 +207,30 @@ def main(argv: list[str] | None = None) -> int:
     else:
         parser.error("the old and the new fonts are needed")
     return _write_pages(
-        parser, before_paths, after_paths, args.output, None, screenshot_options
+        parser,
+        before_paths,
+        after_paths,
+        args.output,
+        None,
+        screenshot_options,
+        old_names,
     )
+
+
+def _read_old_names(parser: argparse.ArgumentParser, path: Path) -> dict[str, str]:
+    """Reads a JSON file of glyphs' old names, by their new name."""
+    try:
+        old_names = json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError) as error:
+        parser.error(f"can't read {path}: {error}")
+    if not isinstance(old_names, dict) or not all(
+        isinstance(name, str) for item in old_names.items() for name in item
+    ):
+        parser.error(
+            f"{path} should have the old name of each new glyph name, e.g. "
+            '{"Ahookabove": "Ahoi"}'
+        )
+    return old_names
 
 
 def _write_pages(
@@ -207,6 +240,7 @@ def _write_pages(
     output_path: Path,
     commit: str | None = None,
     screenshot_options: _ScreenshotOptions | None = None,
+    old_names: dict[str, str] | None = None,
 ) -> int:
     """
     Writes a page for each old and new font with the same name, and an index page
@@ -236,7 +270,11 @@ def _write_pages(
     page_paths: list[Path] = []
     for before_path, after_path in font_match.pairs:
         try:
-            page_paths.append(write_hinting_page(before_path, after_path, output_path))
+            page_paths.append(
+                write_hinting_page(
+                    before_path, after_path, output_path, old_names=old_names
+                )
+            )
         except Exception as error:  # noqa: BLE001
             print(f"hinting-diff: error: {after_path.name}: {error}", file=sys.stderr)
         else:

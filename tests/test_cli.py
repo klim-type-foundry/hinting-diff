@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from hinting_diff import __version__
@@ -10,6 +12,48 @@ def test_main(font_path, tmp_path, capsys):
     page_path = output_path.joinpath("Test-Regular-hinting.html")
     assert page_path.is_file()
     assert capsys.readouterr().out == f"{page_path}\n"
+
+
+def test_main_old_names(font_factory, tmp_path, capsys):
+    before_path = font_factory("before/Test-Regular.ttf", glyph_order=[".notdef", "x"])
+    after_path = font_factory("after/Test-Regular.ttf", glyph_order=[".notdef", "y"])
+    names_path = tmp_path.joinpath("old-names.json")
+    names_path.write_text(json.dumps({"y": "x"}))
+    output_path = tmp_path.joinpath("out")
+
+    assert (
+        main(
+            [
+                str(before_path),
+                str(after_path),
+                "-o",
+                str(output_path),
+                "--old-names",
+                str(names_path),
+            ]
+        )
+        == 0
+    )
+
+    page = output_path.joinpath("Test-Regular-hinting.html").read_text()
+    assert '"name": "y", "oldName": "x"' in page
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("not json", "can't read"),
+        ('["y", "x"]', "should have the old name of each new glyph name"),
+        ('{"y": 1}', "should have the old name of each new glyph name"),
+    ],
+)
+def test_main_old_names_errors(font_path, tmp_path, capsys, content, message):
+    names_path = tmp_path.joinpath("old-names.json")
+    names_path.write_text(content)
+    with pytest.raises(SystemExit) as exit_info:
+        main([str(font_path), str(font_path), "--old-names", str(names_path)])
+    assert exit_info.value.code == 2
+    assert message in capsys.readouterr().err
 
 
 def test_main_default_output(font_path, tmp_path, monkeypatch):

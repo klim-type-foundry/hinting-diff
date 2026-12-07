@@ -7,6 +7,7 @@ from hinting_diff.page import (
     add_glyph_codepoints,
     get_named_instances,
     get_sample_text,
+    match_glyphs,
     write_hinting_page,
     write_index_page,
 )
@@ -35,6 +36,7 @@ __all__ = [
     "get_named_instances",
     "get_sample_text",
     "match_fonts",
+    "match_glyphs",
     "open_browser",
     "save_fonts_at_commit",
     "take_screenshots",
