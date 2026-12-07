@@ -39,20 +39,18 @@ body { font-family: Helvetica; }
 .sample { font-kerning: none; font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
   font-synthesis: none; line-height: 1.2; white-space: pre; }
 .box-text { outline: none; }
-/* Every character the font encodes, wrapped anywhere, as it has no spaces.
-   Browsers without `overflow-wrap: anywhere` break words anywhere instead */
-#text-sample { white-space: pre-wrap; word-break: break-all;
-  margin-right: 150px; }
+/* Every character the font encodes, wrapped anywhere, as it has no spaces, at the
+   font size or at each size of the waterfall. Browsers without
+   `overflow-wrap: anywhere` break words anywhere instead */
+#text-sample, .text-line .box-text { white-space: pre-wrap; word-break: break-all; }
 @supports (overflow-wrap: anywhere) {
-  #text-sample { word-break: normal; overflow-wrap: anywhere; }
+  #text-sample, .text-line .box-text { word-break: normal; overflow-wrap: anywhere; }
 }
-/* One line for each size, cut off at the right rather than wrapped */
-#text-waterfall { margin-right: 150px; }
-.text-line { display: -ms-flexbox; display: flex; -ms-flex-align: baseline;
-  align-items: baseline; }
-.text-line .size-label { -ms-flex: none; flex: none; width: 3em; }
-.text-line .box-text { -ms-flex: 1 1 0%; flex: 1 1 0%; min-width: 0;
-  overflow: hidden; }
+#text-sample, #text-waterfall { margin-right: 150px; }
+/* The text at each size, with its size above it, as on the Font Testing Page
+   (https://github.com/impallari/font-testing-page) */
+.text-line { margin-bottom: 12pt; }
+.text-line .size-label { margin-bottom: 4pt; }
 .font-old { font-family: "hinting-old", "Adobe NotDef"; }
 .font-new { font-family: "hinting-new", "Adobe NotDef"; }
 .size-label { display: block; font-size: 7pt; color: #888; }

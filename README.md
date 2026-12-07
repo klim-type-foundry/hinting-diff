@@ -129,8 +129,8 @@ The page has:
   (without combining marks or spaces), for a quick look over the whole character
   set. Choose **Basic Latin** in the **Text** menu for its letters, figures and
   punctuation, or edit the text to use your own (**Custom**). Tick **Text
-  waterfall** to show the text from 8 to 64 ppem, one line for each size, cut off
-  at the right: editing the text at one size changes it at the others.
+  waterfall** to show the text at each size from 8 to 64 ppem, wrapped, with the
+  size above it: editing the text at one size changes it at the others.
 - **Every glyph**, at the **Font Size** you choose (48 ppem to start with).
   Hover over a glyph to see its name, or filter the glyphs by name. Glyphs that
   are only in one of the fonts say so.
