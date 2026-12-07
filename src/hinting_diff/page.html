@@ -56,18 +56,17 @@ body { font-family: Helvetica; }
   flex-wrap: wrap; -ms-flex-align: baseline; align-items: baseline;
   margin-right: 150px; }
 #waterfall-samples > span { margin: 0 12px 4px 0; }
-/* The glyphs' cells are as wide as the size in ppem needs (see #glyph-size-style).
-   In browsers with grid layout, they also stretch to fill each row */
+/* The glyphs' cells, like the ones on diffenator2's glyphs pages (adapted from
+   diffenator2's templates/diffbrowsers_glyphs.html): no borders, a light grey
+   background, and a fixed size from the font size (see #glyph-size-style) */
 #glyphs { margin-right: 150px; }
-.glyph { display: inline-block; vertical-align: top; margin: 2px;
-  -webkit-box-sizing: border-box; box-sizing: border-box;
-  border: 1px dashed grey; padding: 4px; cursor: pointer; overflow: hidden;
-  background: none; color: inherit; font: inherit; text-align: center; }
-@supports (display: grid) {
-  #glyphs { display: grid; grid-gap: 4px; gap: 4px; }
-  .glyph { margin: 0; }
-}
-.glyph[aria-pressed="true"] { border: 1px solid black; }
+.glyph { display: inline-block; vertical-align: top; margin: 5pt;
+  -webkit-box-sizing: content-box; box-sizing: content-box;
+  border: none; padding: 5pt; cursor: pointer; overflow: hidden;
+  background-color: #fcfcfc; color: inherit; font: inherit; text-align: center; }
+.glyph .sample { line-height: inherit; }
+.glyph:hover { background-color: #f0f0f0; }
+.glyph[aria-pressed="true"] { background-color: #e0e0e0; }
 .glyph .missing { white-space: nowrap; }
 /* Capture mode (see applyUrlSettings()), for screenshots: only the samples, without
    the menus, the heading or the space kept for the menus */
@@ -510,15 +509,13 @@ function renderText() {
   );
 }
 
-// Wide enough for most glyphs, which are cut off rather than overlapping
+// As on diffenator2's glyphs pages, the cells are 1.5 times the font size in pt
+// wide and high, i.e. 1.125 em. Wider glyphs are cut off rather than overlapping
 function setGlyphCellSize(ppem) {
-  var width = Math.max(40, Math.ceil((ppem / pixelRatio()) * 1.25)) + "px";
+  var size = Math.ceil((ppem / pixelRatio()) * 1.125);
   glyphSizeStyle.textContent =
-    ".glyph { width: " + width + "; }\n" +
-    "@supports (display: grid) {\n" +
-    "  #glyphs { grid-template-columns: repeat(auto-fill, minmax(" + width + ", 1fr)); }\n" +
-    "  .glyph { width: auto; }\n" +
-    "}";
+    ".glyph { width: " + Math.max(40, size) + "px; " +
+    "line-height: " + size + "px; }";
 }
 
 function glyphButton(glyph, ppem) {
