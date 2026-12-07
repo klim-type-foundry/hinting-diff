@@ -264,37 +264,39 @@ def write_hinting_page(
     after_codepoints = add_glyph_codepoints(
         after_path, output_path.joinpath(after_font_name)
     )
-    before_font = TTFont(before_path, lazy=True)
-    after_font = TTFont(after_path, lazy=True)
-    # Each glyph's Unicode values, in the new font, or in the old one if it isn't in
-    # the new one
-    unicodes: dict[str, dict[str, list[int]]] = {"old": {}, "new": {}}
-    for key, font in (("old", before_font), ("new", after_font)):
-        for codepoint, name in sorted(font.getBestCmap().items()):
-            unicodes[key].setdefault(name, []).append(codepoint)
-    # Each glyph by its new name, and by its old name too if it was renamed
-    glyphs = [
-        {
-            "name": new_name or old_name,
-            "oldName": old_name if new_name and old_name != new_name else None,
-            "old": before_codepoints[old_name] if old_name else None,
-            "new": after_codepoints[new_name] if new_name else None,
-            "unicodes": (
-                unicodes["new"].get(new_name, [])
-                if new_name
-                else unicodes["old"].get(old_name or "", [])
-            ),
-        }
-        for old_name, new_name in match_glyphs(before_font, after_font, old_names)
-    ]
-    names = {"old": get_font_names(before_font), "new": get_font_names(after_font)}
-    before_font.close()
-    instances = [
-        {"name": name, "coords": coords}
-        for name, coords in get_named_instances(after_font)
-    ]
-    sample_text = get_sample_text(after_font)
-    after_font.close()
+    # Closed even if reading them fails, e.g. so the files aren't kept open (and
+    # locked on Windows) while the CLI goes on to the next font
+    with (
+        TTFont(before_path, lazy=True) as before_font,
+        TTFont(after_path, lazy=True) as after_font,
+    ):
+        # Each glyph's Unicode values, in the new font, or in the old one if it isn't
+        # in the new one
+        unicodes: dict[str, dict[str, list[int]]] = {"old": {}, "new": {}}
+        for key, font in (("old", before_font), ("new", after_font)):
+            for codepoint, name in sorted(font.getBestCmap().items()):
+                unicodes[key].setdefault(name, []).append(codepoint)
+        # Each glyph by its new name, and by its old name too if it was renamed
+        glyphs = [
+            {
+                "name": new_name or old_name,
+                "oldName": old_name if new_name and old_name != new_name else None,
+                "old": before_codepoints[old_name] if old_name else None,
+                "new": after_codepoints[new_name] if new_name else None,
+                "unicodes": (
+                    unicodes["new"].get(new_name, [])
+                    if new_name
+                    else unicodes["old"].get(old_name or "", [])
+                ),
+            }
+            for old_name, new_name in match_glyphs(before_font, after_font, old_names)
+        ]
+        names = {"old": get_font_names(before_font), "new": get_font_names(after_font)}
+        instances = [
+            {"name": name, "coords": coords}
+            for name, coords in get_named_instances(after_font)
+        ]
+        sample_text = get_sample_text(after_font)
     data = {
         "glyphs": glyphs,
         # .notdef's codepoint, which neither font's copy maps (see

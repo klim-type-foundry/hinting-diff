@@ -166,6 +166,33 @@ def test_match_glyphs_old_names_variants(font_factory):
     ]
 
 
+def test_write_hinting_page_closes_fonts(font_path, tmp_path, monkeypatch):
+    # The fonts are closed even if reading them fails: each font that's opened is
+    # closed
+    opened: list[TTFont] = []
+    closed: list[TTFont] = []
+    init, close = TTFont.__init__, TTFont.close
+
+    def record_init(font: TTFont, *args: object, **kwargs: object) -> None:
+        opened.append(font)
+        init(font, *args, **kwargs)
+
+    def record_close(font: TTFont) -> None:
+        closed.append(font)
+        close(font)
+
+    def fail(*args: object) -> None:
+        raise ValueError("can't match the glyphs")
+
+    monkeypatch.setattr(TTFont, "__init__", record_init)
+    monkeypatch.setattr(TTFont, "close", record_close)
+    monkeypatch.setattr("hinting_diff.page.match_glyphs", fail)
+    with pytest.raises(ValueError, match="can't match the glyphs"):
+        write_hinting_page(font_path, font_path, tmp_path)
+    assert opened
+    assert all(font in closed for font in opened)
+
+
 def test_write_hinting_page_renamed(font_factory, tmp_path):
     before_path = font_factory("before/Test-Regular.ttf")
     after_path = rename_glyphs(font_factory("after/Test-Regular.ttf"), {"A": "A.new"})
