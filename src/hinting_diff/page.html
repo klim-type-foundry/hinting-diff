@@ -92,11 +92,14 @@ body { margin-left: 18px; }
 #waterfall-samples > span { margin: 0 12px 4px 0; }
 /* The glyphs' cells, like the ones on diffenator2's glyphs pages (adapted from
    diffenator2's templates/diffbrowsers_glyphs.html): no borders, a light grey
-   background, and a fixed size from the font size (see #glyph-size-style) */
+   background, and a fixed size from the font size (see #glyph-size-style). As
+   there, glyphs that are wider or taller than their cell spill out of it rather
+   than being cut off, so all of a glyph's hinting can be seen. Buttons hide what
+   spills out in some browsers, so it's shown explicitly. */
 #glyphs { margin-right: 220px; }
 .glyph { display: inline-block; vertical-align: top; margin: 5pt;
   -webkit-box-sizing: content-box; box-sizing: content-box;
-  border: none; padding: 5pt; cursor: pointer; overflow: hidden;
+  border: none; padding: 5pt; cursor: pointer; overflow: visible;
   background-color: #fcfcfc; color: inherit; font: inherit; text-align: center; }
 .glyph .sample { line-height: inherit; }
 .glyph:hover { background-color: #f0f0f0; }
@@ -680,7 +683,7 @@ function renderText() {
 }
 
 // As on diffenator2's glyphs pages, the cells are 1.5 times the font size in pt
-// wide and high, i.e. 1.125 em. Wider glyphs are cut off rather than overlapping
+// wide and high, i.e. 1.125 em. Wider and taller glyphs spill out of their cells
 function setGlyphCellSize(ppem) {
   var size = Math.ceil((ppem / pixelRatio()) * 1.125);
   glyphSizeStyle.textContent =
