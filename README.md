@@ -132,8 +132,9 @@ The page has:
   waterfall** under it to unroll the text at each of its waterfall's sizes,
   wrapped, with the size above it: editing the text at one size changes it at
   the others.
-- **Every glyph**, at the default font size. Hover over a glyph to see its name
-  and Unicode values, or filter the glyphs by name. A glyph that's only in one of
+- **Every glyph**, at the default font size. Hover over a glyph, tab to it or tap
+  it to see its name and Unicode values (Escape hides them), or filter the glyphs
+  by name. A glyph that's only in one of
   the fonts is shown as a .notdef in the other.
 - **A waterfall** of a glyph: click a glyph to show it.
 - The **Font Sizes**, in ppem: **Default**, the size of the text and the glyphs

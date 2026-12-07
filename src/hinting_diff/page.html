@@ -760,17 +760,40 @@ function glyphButton(glyph, ppem) {
   button.setAttribute("aria-label", glyphLabel(glyph));
   button.setAttribute("aria-pressed", String(glyph === selectedGlyph));
   button.appendChild(glyphSample(glyph, ppem));
-  button.addEventListener("mouseenter", function () {
+  // For focusGlyph()
+  button.glyph = glyph;
+  // The tooltip shows when the mouse is over a glyph, or when it has the focus,
+  // from the keyboard or a tap on a touch screen. Escape hides it.
+  function show() {
     showTooltip(glyph, button);
-  });
+  }
+  button.addEventListener("mouseenter", show);
+  button.addEventListener("focus", show);
   button.addEventListener("mouseleave", hideTooltip);
+  button.addEventListener("blur", hideTooltip);
+  button.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" || event.key === "Esc") hideTooltip();
+  });
   button.addEventListener("click", function () {
     selectedGlyph = glyph === selectedGlyph ? null : glyph;
     saveSettings();
     renderGlyphs();
     renderWaterfall();
+    // The buttons are made again, so the focus stays on the glyph
+    focusGlyph(glyph);
   });
   return button;
+}
+
+// Moves the focus to a glyph's button, if it's shown
+function focusGlyph(glyph) {
+  var buttons = glyphsDiv.children;
+  for (var i = 0; i < buttons.length; i++) {
+    if (buttons[i].glyph === glyph) {
+      buttons[i].focus();
+      return;
+    }
+  }
 }
 
 function renderGlyphs() {
