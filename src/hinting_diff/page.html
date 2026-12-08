@@ -106,7 +106,10 @@ body { margin-left: 18px; }
 .glyph[aria-pressed="true"] { background-color: #e0e0e0; }
 /* The glyph's name and Unicode values, under it when the mouse is over it, like
    diffenator2's tooltips (adapted from its templates/_base.html) */
-#glyph-tooltip { position: absolute; z-index: 200; background-color: black;
+/* Placed in the window rather than the page, so it never makes the page longer
+   (which would add a scrollbar, move the glyphs from under the mouse, hide the
+   tooltip and remove the scrollbar again, over and over) */
+#glyph-tooltip { position: fixed; z-index: 200; background-color: black;
   color: white; font-family: sans-serif; font-size: 9pt; line-height: 1.4;
   text-align: left; white-space: nowrap; padding: 6px 10px;
   pointer-events: none; }
@@ -738,20 +741,37 @@ function showTooltip(glyph, button) {
     })
   );
   setHidden(glyphTooltip, false);
-  var rect = button.getBoundingClientRect();
-  var scrollX = window.pageXOffset || document.documentElement.scrollLeft;
-  var scrollY = window.pageYOffset || document.documentElement.scrollTop;
-  var left = Math.min(
-    rect.left,
-    document.documentElement.clientWidth - glyphTooltip.offsetWidth - 4
-  );
-  glyphTooltip.style.left = Math.max(0, left) + scrollX + "px";
-  glyphTooltip.style.top = rect.bottom + scrollY + 2 + "px";
+  tooltipButton = button;
+  placeTooltip();
+}
+
+// The glyph button whose tooltip is shown
+var tooltipButton = null;
+
+// Under the glyph's cell, or above it if there isn't room under it in the window
+function placeTooltip() {
+  var rect = tooltipButton.getBoundingClientRect();
+  var windowWidth = document.documentElement.clientWidth;
+  var windowHeight = document.documentElement.clientHeight;
+  var left = Math.min(rect.left, windowWidth - glyphTooltip.offsetWidth - 4);
+  var top = rect.bottom + 2;
+  if (top + glyphTooltip.offsetHeight > windowHeight) {
+    top = rect.top - glyphTooltip.offsetHeight - 2;
+  }
+  glyphTooltip.style.left = Math.max(0, left) + "px";
+  glyphTooltip.style.top = Math.max(0, top) + "px";
 }
 
 function hideTooltip() {
   setHidden(glyphTooltip, true);
+  tooltipButton = null;
 }
+// The tooltip is placed in the window, so it's moved with its glyph when the page
+// scrolls, e.g. when a glyph that gets the focus from the keyboard scrolls into
+// view
+window.addEventListener("scroll", function () {
+  if (tooltipButton) placeTooltip();
+});
 
 function glyphButton(glyph, ppem) {
   var button = document.createElement("button");
