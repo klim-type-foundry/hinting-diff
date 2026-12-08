@@ -348,9 +348,11 @@ def write_hinting_page(
         new_widths = _advance_widths(after_font, locations)
         old_widths = _advance_widths(before_font, locations)
         in_both = [char for char in new_text if char in old_text]
+        shared_text = "".join(
+            c for c in in_both if new_widths[ord(c)] == old_widths[ord(c)]
+        ) + "".join(c for c in in_both if new_widths[ord(c)] != old_widths[ord(c)])
         sample_text = (
-            "".join(c for c in in_both if new_widths[ord(c)] == old_widths[ord(c)])
-            + "".join(c for c in in_both if new_widths[ord(c)] != old_widths[ord(c)])
+            shared_text
             + "".join(char for char in new_text if char not in old_text)
             + "".join(char for char in old_text if char not in new_text)
         )
@@ -362,6 +364,10 @@ def write_hinting_page(
         "names": names,
         "instances": instances,
         "sampleText": sample_text,
+        # Only the characters in both fonts, for screenshots, so a character that
+        # was added or removed doesn't change the text's screenshot: the glyphs'
+        # screenshots show it
+        "sharedText": shared_text,
     }
     template = resources.files("hinting_diff").joinpath("page.html").read_text("utf-8")
     page_path.write_text(

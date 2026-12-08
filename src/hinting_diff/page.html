@@ -385,9 +385,10 @@ function codepointString(codepoint) {
   return String.fromCharCode(0xd800 + (offset >> 10), 0xdc00 + (offset & 0x3ff));
 }
 
-// Basic Latin's letters, figures and punctuation, in groups, without the ones the
-// font doesn't encode, which would be shown in another font
-function basicText() {
+// Basic Latin's letters, figures and punctuation, in groups, without the ones
+// that aren't in `chars` (the fonts' characters), which would be shown in another
+// font
+function basicText(chars) {
   var ranges = [
     [[0x41, 0x5a]],
     [[0x61, 0x7a]],
@@ -396,23 +397,28 @@ function basicText() {
   ];
   return ranges
     .map(function (group) {
-      var chars = "";
+      var found = "";
       group.forEach(function (range) {
         for (var codepoint = range[0]; codepoint <= range[1]; codepoint++) {
           var char = String.fromCharCode(codepoint);
-          if (DATA.sampleText.indexOf(char) >= 0) chars += char;
+          if (chars.indexOf(char) >= 0) found += char;
         }
       });
-      return chars;
+      return found;
     })
     .filter(Boolean)
     .join(" ");
 }
-var BASIC_TEXT = basicText();
+var BASIC_TEXT = basicText(DATA.sampleText);
+var SHARED_BASIC_TEXT = basicText(DATA.sharedText);
 
+// Screenshots only have the characters that are in both fonts, so a character
+// that was added or removed doesn't change the text's screenshot (the glyphs'
+// screenshots show it)
 function sampleText() {
   if (textChoice === "custom" && editedText !== null) return editedText;
-  return textChoice === "basic" ? BASIC_TEXT : DATA.sampleText;
+  if (textChoice === "basic") return capture ? SHARED_BASIC_TEXT : BASIC_TEXT;
+  return capture ? DATA.sharedText : DATA.sampleText;
 }
 
 function setHidden(element, hidden) {

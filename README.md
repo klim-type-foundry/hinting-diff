@@ -122,7 +122,7 @@ screenshots:
   --screenshot-ppem PPEM [PPEM ...]
                         sizes of the glyphs, in ppem (default: 16)
   --screenshot-text TEXT
-                        the sample text: "all" (every character the fonts
+                        the sample text: "all" (every character both fonts
                         encode), "basic" (Basic Latin) or your own text
                         (default: basic)
 ```
@@ -134,12 +134,12 @@ The page has:
   that switching fonts doesn't move the text, the characters that are in both
   fonts with the same width come first, then those whose width changed, then
   those only in the new font, then those only in the old one (a character a font
-  doesn't have isn't shown in it). Choose **Basic Latin** in the **Text** menu for its letters, figures and
-  punctuation, or edit the text to use your own (**Custom**). Click **Show
-  waterfall** under it to unroll the text at each of its waterfall's sizes,
-  wrapped, with the size above it: editing the text at one size changes it at
-  the others. Set the text's **Line spacing** in the **Text** menu, from 0 to 3
-  times the font size (1.4 to start with).
+  doesn't have isn't shown in it). Choose **Basic Latin** in the **Text** menu
+  for its letters, figures and punctuation, or edit the text to use your own
+  (**Custom**). Click **Show waterfall** under it to unroll the text at each of
+  its waterfall's sizes, wrapped, with the size above it: editing the text at
+  one size changes it at the others. Set the text's **Line spacing** in the
+  **Text** menu, from 0 to 3 times the font size (1.4 to start with).
 - **Every glyph**, at the default font size. Hover over a glyph, tab to it or tap
   it to see its name and Unicode values (Escape hides them), or filter the glyphs
   by name. A glyph that's only in one of
@@ -209,8 +209,10 @@ For each font, the screenshots are, in the old and the new font:
 - The sample text as a waterfall from 9 to 24 ppem, e.g.
   `Family-Regular-text-new.png`. Change the sizes with `--screenshot-sizes`,
   e.g. `--screenshot-sizes 8-32`, and the text with `--screenshot-text`: `all`
-  (every character the fonts encode), `basic` (Basic Latin, the default) or
-  your own text.
+  (every character both fonts encode), `basic` (Basic Latin, the default) or
+  your own text. A character that's only in one of the fonts is left out of
+  `all` and `basic`, so adding or removing one doesn't change the text's
+  screenshot: the glyphs' screenshots show it.
 - The glyphs at 16 ppem, e.g. `Family-Regular-glyphs-16ppem-new.png`. Give other
   sizes, or several, with `--screenshot-ppem`, e.g. `--screenshot-ppem 12 16`.
 

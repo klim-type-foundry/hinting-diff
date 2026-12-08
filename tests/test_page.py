@@ -341,6 +341,8 @@ def test_write_hinting_page(font_factory, tmp_path):
     # The fonts' characters, rather than their copies', which encode every glyph:
     # those in both fonts, then the one only in the old font ("B")
     assert data["sampleText"] == "AaB"
+    # Only those in both fonts, for screenshots
+    assert data["sharedText"] == "Aa"
 
 
 def test_write_hinting_page_sample_text_order(font_factory, tmp_path):
@@ -358,7 +360,10 @@ def test_write_hinting_page_sample_text_order(font_factory, tmp_path):
     # The characters in both fonts with the same width first, then the one whose
     # width changed, then the one that's only in the old font, so switching fonts
     # only changes the end of the text
-    assert page_data(page_path)["sampleText"] == "aAB"
+    data = page_data(page_path)
+    assert data["sampleText"] == "aAB"
+    # Screenshots leave out the character that's only in the old font
+    assert data["sharedText"] == "aA"
 
 
 def test_write_hinting_page_name(font_path, tmp_path):
