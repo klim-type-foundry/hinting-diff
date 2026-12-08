@@ -90,7 +90,10 @@ def match_glyphs(
     "Ahoi.sc" and "Ahookabove.sc".
 
     The glyphs are in the new font's glyph order. A glyph that's only in the old
-    font comes after the glyph it came after in the old font's glyph order.
+    font comes after the glyph it came after in the old font's glyph order. An old
+    glyph that isn't matched but whose name is in the new font isn't shown: it was
+    replaced by the glyph of that name, which `old_names` matches with another old
+    glyph, e.g. "dotbelowcmb" when "dotbelow" was renamed "dotbelowcmb".
     """
     before_order = before_font.getGlyphOrder()[1:]
     after_order = after_font.getGlyphOrder()[1:]
@@ -147,12 +150,15 @@ def match_glyphs(
             new_for_old.setdefault(old_for_new[new_name], new_name)
 
     # The old font's glyphs that aren't in the new one, after the glyph before them
-    # in the old font (by its new name), or None for the ones at the start
+    # in the old font (by its new name), or None for the ones at the start. Old
+    # glyphs replaced by a new glyph of the same name are left out.
     removed_after: dict[str | None, list[str]] = {}
     previous: str | None = None
     for name in before_order:
         if name in new_for_old:
             previous = new_for_old[name]
+        elif name in after_names:
+            previous = name
         else:
             removed_after.setdefault(previous, []).append(name)
 

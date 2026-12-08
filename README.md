@@ -537,7 +537,9 @@ ahoi        ahookabove
 `old_names` is a dictionary of old names by new name instead, e.g.
 `{"Ahookabove": "Ahoi"}`.
 A glyph can be matched with an old glyph it was copied from too, even if that
-old glyph is still in the new font. Otherwise, a glyph that was renamed is
+old glyph is still in the new font. An old glyph replaced by a glyph of the same
+name, e.g. `dotbelowcmb` when `dotbelow` was renamed `dotbelowcmb`, isn't shown on
+its own. Otherwise, a glyph that was renamed is
 matched by its Unicode value, e.g.
 `Ahoi` in the old font and `Ahookabove` in the new one, if both are U+1EA2.
 Either way, a renamed glyph's variants named with a suffix are matched too, e.g.

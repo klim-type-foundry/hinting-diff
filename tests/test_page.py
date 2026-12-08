@@ -191,6 +191,21 @@ def test_write_hinting_page_closes_fonts(font_path, tmp_path, monkeypatch):
     assert all(font in closed for font in opened)
 
 
+def test_match_glyphs_replaced(font_factory):
+    # "a.alt" was renamed "acutecomb", replacing the old "acutecomb", which isn't
+    # shown as removed
+    before_path = font_factory("before/Test-Regular.ttf")
+    after_path = font_factory("after/Test-Regular.ttf")
+
+    glyphs = match_glyphs(
+        TTFont(before_path), TTFont(after_path), {"acutecomb": "a.alt"}
+    )
+
+    assert ("a.alt", "acutecomb") in glyphs
+    assert ("acutecomb", None) not in glyphs
+    assert [new_name for _, new_name in glyphs] == GLYPH_ORDER[1:]
+
+
 def test_write_hinting_page_renamed(font_factory, tmp_path):
     before_path = font_factory("before/Test-Regular.ttf")
     after_path = rename_glyphs(font_factory("after/Test-Regular.ttf"), {"A": "A.new"})
