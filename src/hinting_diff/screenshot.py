@@ -121,7 +121,7 @@ def take_screenshots(
     the new font, in a browser from open_browser(): the sample text as a waterfall
     of `sizes` (smallest and largest, in ppem), and the glyphs at each of `ppems`.
     For a variable font, they're taken at each named instance. `text` is the sample
-    text: "all" (every character the new font encodes), "basic" (Basic Latin) or
+    text: "all" (every character the fonts encode), "basic" (Basic Latin) or
     your own text. Saves PNGs named after the page in `output_path`, and returns the
     screenshots.
     """

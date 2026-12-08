@@ -184,6 +184,22 @@ def match_glyphs(
     return glyphs
 
 
+def _advance_widths(
+    font: TTFont, locations: list[dict[str, float]]
+) -> dict[int, tuple[float, ...]]:
+    """
+    Returns each character's advance width at the font's default location and at
+    each of `locations` (a variable font's named instances), by its codepoint.
+    """
+    glyph_sets = [font.getGlyphSet()] + [
+        font.getGlyphSet(location=location) for location in locations
+    ]
+    return {
+        codepoint: tuple(glyph_set[name].width for glyph_set in glyph_sets)
+        for codepoint, name in font.getBestCmap().items()
+    }
+
+
 def get_sample_text(font: TTFont) -> str:
     """
     Returns every character a font encodes, in codepoint order, for an overview of
@@ -321,7 +337,23 @@ def write_hinting_page(
             {"name": name, "coords": coords}
             for name, coords in get_named_instances(after_font)
         ]
-        sample_text = get_sample_text(after_font)
+        # Every character of both fonts, ordered so that switching between the
+        # fonts doesn't move the text, only its end: the characters they both have
+        # with the same width (at every named instance) first, then those whose
+        # width changed, then those only in the new font, then those only in the
+        # old one, which aren't shown in the other font.
+        new_text = get_sample_text(after_font)
+        old_text = get_sample_text(before_font)
+        locations = [coords for _, coords in get_named_instances(after_font)]
+        new_widths = _advance_widths(after_font, locations)
+        old_widths = _advance_widths(before_font, locations)
+        in_both = [char for char in new_text if char in old_text]
+        sample_text = (
+            "".join(c for c in in_both if new_widths[ord(c)] == old_widths[ord(c)])
+            + "".join(c for c in in_both if new_widths[ord(c)] != old_widths[ord(c)])
+            + "".join(char for char in new_text if char not in old_text)
+            + "".join(char for char in old_text if char not in new_text)
+        )
     data = {
         "glyphs": glyphs,
         # .notdef's codepoint, which neither font's copy maps (see

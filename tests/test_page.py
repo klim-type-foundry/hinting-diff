@@ -338,8 +338,27 @@ def test_write_hinting_page(font_factory, tmp_path):
         {"name": "Thin", "coords": {"wght": 100.0}},
         {"name": "Black", "coords": {"wght": 900.0}},
     ]
-    # The new font's characters, rather than its copy's, which encodes every glyph
-    assert data["sampleText"] == "Aa"
+    # The fonts' characters, rather than their copies', which encode every glyph:
+    # those in both fonts, then the one only in the old font ("B")
+    assert data["sampleText"] == "AaB"
+
+
+def test_write_hinting_page_sample_text_order(font_factory, tmp_path):
+    # "A" is wider in the new font, which doesn't have "B"
+    before_path = font_factory("before/Test-Regular.ttf")
+    after_path = font_factory(
+        "after/Test-Regular.ttf", glyph_order=[n for n in GLYPH_ORDER if n != "B"]
+    )
+    after_font = TTFont(after_path)
+    after_font["hmtx"]["A"] = (600, 50)
+    after_font.save(after_path)
+
+    page_path = write_hinting_page(before_path, after_path, tmp_path)
+
+    # The characters in both fonts with the same width first, then the one whose
+    # width changed, then the one that's only in the old font, so switching fonts
+    # only changes the end of the text
+    assert page_data(page_path)["sampleText"] == "aAB"
 
 
 def test_write_hinting_page_name(font_path, tmp_path):

@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         "--screenshot-text",
         default=DEFAULT_TEXT,
         metavar="TEXT",
-        help='the sample text: "all" (every character the new font encodes), '
+        help='the sample text: "all" (every character the fonts encode), '
         f'"basic" (Basic Latin) or your own text (default: {DEFAULT_TEXT})',
     )
     parser.add_argument("--version", action="version", version=__version__)
