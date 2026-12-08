@@ -52,6 +52,26 @@ body { margin-left: 18px; }
 .nav-table td + td { padding-left: 6px; text-align: right; }
 .nav-table select, .nav-table input { width: 7.5em; -webkit-box-sizing: border-box;
   box-sizing: border-box; }
+/* The Line spacing slider, black and white like the rest of the menus: a black
+   bar outlined in white, with a white handle, both rectangular, in each browser
+   engine's own way */
+#line-spacing { -webkit-appearance: none; -moz-appearance: none; appearance: none;
+  background: transparent; border: none; padding: 0; margin: 0; height: 14px; }
+#line-spacing:focus { outline: 1px dotted white; outline-offset: 2px; }
+#line-spacing::-webkit-slider-runnable-track { height: 12px; background: black;
+  border: 1px solid white; border-radius: 0; }
+#line-spacing::-webkit-slider-thumb { -webkit-appearance: none; width: 6px;
+  height: 12px; margin-top: 0; background: white; border: none; border-radius: 0; }
+#line-spacing::-moz-range-track { height: 12px; background: black;
+  border: 1px solid white; border-radius: 0; }
+#line-spacing::-moz-range-progress { background: transparent; }
+#line-spacing::-moz-range-thumb { width: 6px; height: 12px; background: white;
+  border: none; border-radius: 0; }
+#line-spacing::-ms-track { height: 12px; background: black; border: 1px solid white;
+  color: transparent; }
+#line-spacing::-ms-fill-lower, #line-spacing::-ms-fill-upper { background: black; }
+#line-spacing::-ms-thumb { width: 6px; height: 12px; background: white;
+  border: none; border-radius: 0; }
 /* Sizes that can't be read, which are ignored until they're fixed */
 .sizes-input.invalid { border-color: #f44; }
 .box-title { width: 100%; font-size: 8pt; font-weight: 700;
@@ -123,6 +143,8 @@ body { margin-left: 18px; }
 </style>
 <!-- The glyphs' cell size, set from the size in ppem -->
 <style id="glyph-size-style"></style>
+<!-- The sample text's line spacing, set from the Line spacing slider -->
+<style id="line-spacing-style"></style>
 </head>
 <body>
 <div id="font-strip" aria-hidden="true"></div>
@@ -159,6 +181,10 @@ Font Sizes (ppem)
 <option value="basic">Basic Latin</option>
 <option value="custom">Custom</option>
 </select></td>
+</tr>
+<tr title="The sample text's line spacing, as a multiple of the font size">
+<td><label for="line-spacing">Line spacing <span id="line-spacing-value"></span></label></td>
+<td><input type="range" id="line-spacing" min="0" max="3" step="0.2"></td>
 </tr></table>
 </div>
 <div class="nav-item">
@@ -203,6 +229,7 @@ var instanceSelect = document.getElementById("instance");
 var filterInput = document.getElementById("filter");
 var textSample = document.getElementById("text-sample");
 var textChoiceSelect = document.getElementById("text-choice");
+var lineSpacingInput = document.getElementById("line-spacing");
 var textWaterfallToggle = document.getElementById("text-waterfall-toggle");
 var textWaterfallDiv = document.getElementById("text-waterfall");
 var glyphsDiv = document.getElementById("glyphs");
@@ -302,6 +329,22 @@ var textChoice = "all";
 var editedText = null;
 // The sample text at each size, rather than at the font size
 var textWaterfall = false;
+// The sample text's line spacing, as a multiple of the font size
+var DEFAULT_LINE_SPACING = 1.4;
+var lineSpacing = DEFAULT_LINE_SPACING;
+
+function isLineSpacing(value) {
+  return typeof value === "number" && value >= 0 && value <= 3;
+}
+
+// Shows the line spacing on the slider, and sets it for the sample text and its
+// waterfall
+function showLineSpacing() {
+  lineSpacingInput.value = String(lineSpacing);
+  document.getElementById("line-spacing-value").textContent = lineSpacing.toFixed(1);
+  document.getElementById("line-spacing-style").textContent =
+    "#text-sample, .text-line .box-text { line-height: " + lineSpacing + "; }";
+}
 // Only the samples, for screenshots (see applyUrlSettings())
 var capture = false;
 
@@ -404,6 +447,7 @@ function loadSettings() {
     textChoice = "custom";
   }
   textWaterfall = settings.textWaterfall === true;
+  if (isLineSpacing(settings.lineSpacing)) lineSpacing = settings.lineSpacing;
   if (typeof settings.sizes === "string") setSizes(textSizes, settings.sizes);
   if (typeof settings.glyphSizes === "string") {
     setSizes(glyphSizes, settings.glyphSizes);
@@ -418,6 +462,7 @@ function saveSettings() {
     text: editedText,
     textChoice: textChoice,
     textWaterfall: textWaterfall,
+    lineSpacing: lineSpacing,
     sizes: textSizes.text,
     glyphSizes: glyphSizes.text
   };
@@ -453,6 +498,8 @@ function hashParam(name) {
 // - text: the sample text, "all", "basic" or "custom"
 // - custom: the custom text, which makes it the sample text
 // - waterfall: "1" to show the text's waterfall under the text, "0" to hide it
+// - linespacing: the sample text's line spacing, from 0 to 3, e.g. "1.6" (1.4 by
+//   default)
 // - sizes: the text waterfall's sizes, as in the Text Waterfall field, e.g.
 //   "9-24" or "12,18,48" (10-14,16,18,21,36,48 by default)
 // - glyphsizes: a glyph's waterfall's sizes, as in the Glyph Waterfall field
@@ -488,6 +535,8 @@ function applyUrlSettings() {
   }
   var waterfall = hashParam("waterfall");
   if (waterfall === "1" || waterfall === "0") textWaterfall = waterfall === "1";
+  var lineSpacingParam = Number(hashParam("linespacing") || NaN);
+  if (isLineSpacing(lineSpacingParam)) lineSpacing = lineSpacingParam;
   var sizes = hashParam("sizes");
   if (sizes !== null) setSizes(textSizes, sizes);
   var glyphSizesParam = hashParam("glyphsizes");
@@ -505,6 +554,7 @@ function applyUrlSettings() {
   if (capture) root.className += " capture";
 
   textChoiceSelect.value = textChoice;
+  showLineSpacing();
   showSizes(textSizes);
   showSizes(glyphSizes);
   textSample.textContent = sampleText();
@@ -950,6 +1000,16 @@ textChoiceSelect.addEventListener("change", function () {
   textSample.textContent = sampleText();
   saveSettings();
   renderText();
+});
+// IE sends only "change" events for sliders, other browsers "input" ones too
+["input", "change"].forEach(function (type) {
+  lineSpacingInput.addEventListener(type, function () {
+    var value = Number(lineSpacingInput.value);
+    if (value === lineSpacing || !isLineSpacing(value)) return;
+    lineSpacing = value;
+    showLineSpacing();
+    saveSettings();
+  });
 });
 textWaterfallToggle.addEventListener("click", function () {
   textWaterfall = !textWaterfall;

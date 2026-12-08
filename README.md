@@ -138,7 +138,8 @@ The page has:
   punctuation, or edit the text to use your own (**Custom**). Click **Show
   waterfall** under it to unroll the text at each of its waterfall's sizes,
   wrapped, with the size above it: editing the text at one size changes it at
-  the others.
+  the others. Set the text's **Line spacing** in the **Text** menu, from 0 to 3
+  times the font size (1.4 to start with).
 - **Every glyph**, at the default font size. Hover over a glyph, tab to it or tap
   it to see its name and Unicode values (Escape hides them), or filter the glyphs
   by name. A glyph that's only in one of
@@ -152,9 +153,9 @@ The page has:
   200 ppem).
 - For variable fonts, an **Instance** menu with the font's named instances.
 
-The size, font, text, waterfall sizes and filter are kept for the browser tab's
-session, so they stay the same when you open another font's page in the same
-tab. They can be given in the page's URL too (see
+The size, font, text, line spacing, waterfall sizes and filter are kept for the
+browser tab's session, so they stay the same when you open another font's page
+in the same tab. They can be given in the page's URL too (see
 [Settings in the URL](#settings-in-the-url)). No glyph is selected when a page is
 opened or refreshed.
 
@@ -310,6 +311,7 @@ only the settings given change: the others stay as they were.
 | `text` | The sample text: `all` (every character), `basic` (Basic Latin) or `custom` |
 | `custom` | Your own sample text, e.g. `Hamburgefonstiv`, which makes it the sample text |
 | `waterfall` | `1` to show the sample text's waterfall under it, `0` to hide it |
+| `linespacing` | The sample text's **Line spacing**, from `0` to `3`, e.g. `1.6` (`1.4` by default) |
 | `sizes` | The **Text Waterfall**'s sizes, e.g. `9-24` or `12,18,48` (`10-14,16,18,21,36,48` by default) |
 | `glyphsizes` | The **Glyph Waterfall**'s sizes, e.g. `9-24` or `12,18,48` (`8-56` by default) |
 | `glyph` | The glyph shown in a waterfall, by its name, e.g. `a`, or nothing for none |

@@ -491,6 +491,7 @@ def test_page_url_settings(font_path, tmp_path):
         "custom",
         "text",
         "waterfall",
+        "linespacing",
         "sizes",
         "glyphsizes",
         "glyph",
