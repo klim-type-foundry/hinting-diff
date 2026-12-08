@@ -1,5 +1,4 @@
 import argparse
-import json
 import re
 import sys
 import tempfile
@@ -115,9 +114,10 @@ def main(argv: list[str] | None = None) -> int:
         "--old-names",
         type=Path,
         metavar="FILE",
-        help="a JSON file of renamed glyphs' old names, by their new name, e.g. "
-        '{"Ahookabove": "Ahoi"}, to show them in the same place in the old and the '
-        "new font. Glyphs are matched by name, and by Unicode value, too",
+        help="a text file of renamed glyphs, each on a line with its old and new "
+        'name, e.g. "Ahoi Ahookabove", to show them in the same place in the old and '
+        "the new font. Lines starting with # are skipped. Glyphs are matched by name, "
+        "and by Unicode value, too",
     )
     screenshot_group = parser.add_argument_group(
         "screenshots",
@@ -218,18 +218,32 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _read_old_names(parser: argparse.ArgumentParser, path: Path) -> dict[str, str]:
-    """Reads a JSON file of glyphs' old names, by their new name."""
+    """
+    Reads a text file of renamed glyphs, each on a line with its old and new name,
+    separated by spaces or tabs, and returns their old names by their new name.
+    Empty lines and lines starting with "#" are skipped.
+    """
     try:
-        old_names = json.loads(path.read_text("utf-8"))
+        lines = path.read_text("utf-8").splitlines()
     except (OSError, ValueError) as error:
         parser.error(f"can't read {path}: {error}")
-    if not isinstance(old_names, dict) or not all(
-        isinstance(name, str) for item in old_names.items() for name in item
-    ):
-        parser.error(
-            f"{path} should have the old name of each new glyph name, e.g. "
-            '{"Ahookabove": "Ahoi"}'
-        )
+    old_names: dict[str, str] = {}
+    for line_number, line in enumerate(lines, start=1):
+        names = line.split()
+        if not names or names[0].startswith("#"):
+            continue
+        if len(names) != 2:
+            parser.error(
+                f"line {line_number} of {path} should have a glyph's old and new name, "
+                f'e.g. "Ahoi Ahookabove": {line.strip()}'
+            )
+        old_name, new_name = names
+        if new_name in old_names:
+            parser.error(
+                f"line {line_number} of {path} gives {new_name} a second old name: "
+                f"{line.strip()}"
+            )
+        old_names[new_name] = old_name
     return old_names
 
 

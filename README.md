@@ -100,10 +100,11 @@ options:
   -o OUT, --out OUT, --output OUT
                         folder for the pages and copies of the fonts (default:
                         hinting-diff)
-  --old-names FILE      a JSON file of renamed glyphs' old names, by their new
-                        name, e.g. {"Ahookabove": "Ahoi"}, to show them in the
-                        same place in the old and the new font. Glyphs are
-                        matched by name, and by Unicode value, too
+  --old-names FILE      a text file of renamed glyphs, each on a line with its
+                        old and new name, e.g. "Ahoi Ahookabove", to show them
+                        in the same place in the old and the new font. Lines
+                        starting with # are skipped. Glyphs are matched by
+                        name, and by Unicode value, too
   --version             show program's version number and exit
 
 screenshots:
@@ -523,6 +524,18 @@ show the swapped glyph, as they would in use.
 The glyphs are shown in the new font's glyph order, each in the same place in
 both fonts. Glyphs that were renamed are matched by their old names, if you give
 them with `--old-names` (or `old_names`), e.g. from the tool that renamed them.
+For `--old-names`, give a text file with each renamed glyph on a line, with its
+old and new name separated by spaces or tabs; lines starting with `#` are
+skipped:
+
+```text
+# Old name  New name
+Ahoi        Ahookabove
+ahoi        ahookabove
+```
+
+`old_names` is a dictionary of old names by new name instead, e.g.
+`{"Ahookabove": "Ahoi"}`.
 A glyph can be matched with an old glyph it was copied from too, even if that
 old glyph is still in the new font. Otherwise, a glyph that was renamed is
 matched by its Unicode value, e.g.

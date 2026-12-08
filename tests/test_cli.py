@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from hinting_diff import __version__
@@ -17,8 +15,9 @@ def test_main(font_path, tmp_path, capsys):
 def test_main_old_names(font_factory, tmp_path, capsys):
     before_path = font_factory("before/Test-Regular.ttf", glyph_order=[".notdef", "x"])
     after_path = font_factory("after/Test-Regular.ttf", glyph_order=[".notdef", "y"])
-    names_path = tmp_path.joinpath("old-names.json")
-    names_path.write_text(json.dumps({"y": "x"}))
+    names_path = tmp_path.joinpath("old-names.txt")
+    # Comments, empty lines, and tabs or several spaces between the names are fine
+    names_path.write_text("# Renamed glyphs\n\nx\t y\n")
     output_path = tmp_path.joinpath("out")
 
     assert (
@@ -42,14 +41,18 @@ def test_main_old_names(font_factory, tmp_path, capsys):
 @pytest.mark.parametrize(
     ("content", "message"),
     [
-        ("not json", "can't read"),
-        ('["y", "x"]', "should have the old name of each new glyph name"),
-        ('{"y": 1}', "should have the old name of each new glyph name"),
+        ("x\n", "line 1 of"),
+        ("# Renamed glyphs\nx y z\n", "line 2 of"),
+        ("x y\nz y\n", "gives y a second old name"),
+        (b"\xff", "can't read"),
     ],
 )
 def test_main_old_names_errors(font_path, tmp_path, capsys, content, message):
-    names_path = tmp_path.joinpath("old-names.json")
-    names_path.write_text(content)
+    names_path = tmp_path.joinpath("old-names.txt")
+    if isinstance(content, bytes):
+        names_path.write_bytes(content)
+    else:
+        names_path.write_text(content)
     with pytest.raises(SystemExit) as exit_info:
         main([str(font_path), str(font_path), "--old-names", str(names_path)])
     assert exit_info.value.code == 2
