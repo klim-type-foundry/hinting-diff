@@ -87,11 +87,18 @@ body { margin-left: 18px; }
 /* Every character the font encodes, wrapped anywhere, as it has no spaces, at the
    font size or at each size of the waterfall. Browsers without
    `overflow-wrap: anywhere` break words anywhere instead */
-#text-sample, .text-line .box-text { white-space: pre-wrap; word-break: break-all; }
+.text-stack .box-text { white-space: pre-wrap; word-break: break-all; }
 @supports (overflow-wrap: anywhere) {
-  #text-sample, .text-line .box-text { word-break: normal; overflow-wrap: anywhere; }
+  .text-stack .box-text { word-break: normal; overflow-wrap: anywhere; }
 }
-#text-sample, #text-waterfall { margin-right: 220px; }
+#text-sample-stack, #text-waterfall { margin-right: 220px; }
+/* The text in the font that's shown, over the same text in the other font, which
+   is hidden but takes up as much room: so the text is as tall as it is in the
+   font that needs more lines, and switching fonts doesn't move what's below it */
+.text-stack { display: -ms-flexbox; display: flex; -ms-flex-align: start;
+  align-items: flex-start; }
+.text-stack > .box-text { -ms-flex: none; flex: none; width: 100%; }
+.text-stack > .text-ghost { margin-left: -100%; visibility: hidden; }
 /* Shows or hides the waterfall, under the text */
 .waterfall-toggle { display: block; margin: 10pt 0; padding: 0; border: none;
   background: none; color: inherit; font-family: inherit; font-size: 8pt;
@@ -138,7 +145,7 @@ body { margin-left: 18px; }
 .capture #nav, .capture h2, .capture #platform-warning, .capture #font-strip,
 .capture #text-waterfall-toggle, .capture #glyph-tooltip { display: none; }
 .capture body { margin-left: 8px; }
-.capture #text-sample, .capture #text-waterfall, .capture #waterfall-samples,
+.capture #text-sample-stack, .capture #text-waterfall, .capture #waterfall-samples,
 .capture #glyphs { margin-right: 0; }
 </style>
 <!-- The glyphs' cell size, set from the size in ppem -->
@@ -200,8 +207,11 @@ Font Sizes (ppem)
 hinting on Windows, so open this page on Windows to inspect it.</p>
 <div class="box" id="text-box">
 <div class="box-title" id="text-title"></div>
+<div class="text-stack" id="text-sample-stack">
 <div contenteditable="true" spellcheck="false" class="box-text sample"
   id="text-sample"></div>
+<div class="box-text sample text-ghost" id="text-sample-ghost" aria-hidden="true"></div>
+</div>
 <button type="button" class="waterfall-toggle" id="text-waterfall-toggle"
   aria-controls="text-waterfall" aria-expanded="false"></button>
 <div id="text-waterfall" hidden></div>
@@ -228,6 +238,7 @@ var ppemSelect = document.getElementById("ppem");
 var instanceSelect = document.getElementById("instance");
 var filterInput = document.getElementById("filter");
 var textSample = document.getElementById("text-sample");
+var textSampleGhost = document.getElementById("text-sample-ghost");
 var textChoiceSelect = document.getElementById("text-choice");
 var lineSpacingInput = document.getElementById("line-spacing");
 var textWaterfallToggle = document.getElementById("text-waterfall-toggle");
@@ -343,7 +354,7 @@ function showLineSpacing() {
   lineSpacingInput.value = String(lineSpacing);
   document.getElementById("line-spacing-value").textContent = lineSpacing.toFixed(1);
   document.getElementById("line-spacing-style").textContent =
-    "#text-sample, .text-line .box-text { line-height: " + lineSpacing + "; }";
+    ".text-stack .box-text { line-height: " + lineSpacing + "; }";
 }
 // Only the samples, for screenshots (see applyUrlSettings())
 var capture = false;
@@ -557,7 +568,7 @@ function applyUrlSettings() {
   showLineSpacing();
   showSizes(textSizes);
   showSizes(glyphSizes);
-  textSample.textContent = sampleText();
+  textSample.textContent = textSampleGhost.textContent = sampleText();
   // Editing isn't needed in screenshots, and would show a caret
   textSample.contentEditable = capture ? "false" : "true";
   saveSettings();
@@ -591,9 +602,10 @@ function variationSettings() {
   return settings.join(", ");
 }
 
-function styleSample(element, ppem) {
+// In the font that's shown, or in `sampleFont` ("old" or "new")
+function styleSample(element, ppem, sampleFont) {
   element.className = element.className.replace(/(^| )font-(old|new)\b/g, "");
-  element.className += " font-" + font;
+  element.className += " font-" + (sampleFont || font);
   element.style.fontSize = cssSize(ppem);
   // Browsers without variable fonts ignore it
   element.style.fontVariationSettings = variationSettings();
@@ -702,12 +714,28 @@ function renderWaterfall() {
 
 // The sample text's elements that can be edited, which all show the same text
 function textElements() {
-  var elements = [textSample];
+  var elements = [textSample, textSampleGhost];
   var lines = textWaterfallDiv.getElementsByTagName("div");
   for (var i = 0; i < lines.length; i++) {
     if (lines[i].className.indexOf("box-text") >= 0) elements.push(lines[i]);
   }
   return elements;
+}
+
+// The font that isn't shown
+function otherFont() {
+  return font === "old" ? "new" : "old";
+}
+
+// The text in the font that isn't shown, hidden under the text in the font that
+// is, so the text takes as much room as in the font that needs more
+function textGhost(text, size) {
+  var ghost = document.createElement("div");
+  ghost.className = "box-text sample text-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.textContent = text;
+  styleSample(ghost, size, otherFont());
+  return ghost;
 }
 
 function renderText() {
@@ -723,6 +751,7 @@ function renderText() {
   textWaterfallToggle.setAttribute("aria-expanded", String(textWaterfall));
   setHidden(textWaterfallDiv, !textWaterfall);
   styleSample(textSample, ppem);
+  styleSample(textSampleGhost, ppem, otherFont());
   if (!textWaterfall) {
     removeChildren(textWaterfallDiv);
     return;
@@ -743,8 +772,12 @@ function renderText() {
       sample.textContent = text;
       styleSample(sample, size);
       listenForEdits(sample);
+      var stack = document.createElement("div");
+      stack.className = "text-stack";
+      stack.appendChild(sample);
+      stack.appendChild(textGhost(text, size));
       line.appendChild(label);
-      line.appendChild(sample);
+      line.appendChild(stack);
       return line;
     })
   );
@@ -997,7 +1030,7 @@ textChoiceSelect.addEventListener("change", function () {
     editedText = sampleText();
   }
   textChoice = textChoiceSelect.value;
-  textSample.textContent = sampleText();
+  textSample.textContent = textSampleGhost.textContent = sampleText();
   saveSettings();
   renderText();
 });
