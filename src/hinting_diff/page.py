@@ -9,7 +9,7 @@ import os
 import re
 import unicodedata
 import urllib.parse
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from importlib import resources
 from pathlib import Path
 
@@ -69,7 +69,7 @@ def add_glyph_codepoints(font_path: Path, output_path: Path) -> dict[str, int]:
 def match_glyphs(
     before_font: TTFont,
     after_font: TTFont,
-    old_names: Mapping[str, str] | None = None,
+    old_names: Mapping[str, str | Sequence[str]] | None = None,
 ) -> list[tuple[str | None, str | None]]:
     """
     Matches the glyphs of the old and the new version of a font, without .notdef,
@@ -80,7 +80,9 @@ def match_glyphs(
 
     - its old name in `old_names` (a new glyph's name: its old glyph's name), e.g.
       from the tool that renamed the glyphs. The old glyph can be matched with
-      more than one new glyph, e.g. a glyph and the copy made from it.
+      more than one new glyph, e.g. a glyph and the copy made from it. A new glyph
+      can have several old names, if several old glyphs became one: it's matched
+      with the first, and the others aren't shown, as they were replaced by it.
     - its name.
     - if it was renamed, its Unicode value, e.g. "Ahoi" in the old font and
       "Ahookabove" in the new one, if both are U+1EA2.
@@ -98,19 +100,28 @@ def match_glyphs(
     before_order = before_font.getGlyphOrder()[1:]
     after_order = after_font.getGlyphOrder()[1:]
     before_names = set(before_order)
+    after_names = set(after_order)
 
-    # Each new glyph's old glyph
-    old_for_new: dict[str, str] = {
-        new_name: old_name
-        for new_name, old_name in (old_names or {}).items()
-        if new_name in after_order and old_name in before_names
-    }
+    # Each new glyph's old glyph, and the other old glyphs it replaced, by their
+    # new glyph
+    old_for_new: dict[str, str] = {}
+    replaced: dict[str, str] = {}
+    for new_name, names in (old_names or {}).items():
+        found = [
+            name
+            for name in ([names] if isinstance(names, str) else names)
+            if name in before_names
+        ]
+        if new_name in after_names and found:
+            old_for_new[new_name] = found[0]
+            for name in found[1:]:
+                replaced.setdefault(name, new_name)
     for name in after_order:
         if name in before_names and name not in old_for_new:
             old_for_new[name] = name
 
     # Renamed glyphs, among the glyphs that aren't matched yet
-    unmatched_old = before_names - set(old_for_new.values())
+    unmatched_old = before_names - set(old_for_new.values()) - set(replaced)
     unmatched_new = {name for name in after_order if name not in old_for_new}
     renamed: dict[str, str] = {}
 
@@ -131,7 +142,6 @@ def match_glyphs(
 
     # The variants of renamed glyphs: those renamed by `old_names` (but not copied,
     # so the old glyph isn't in the new font), then by Unicode value
-    after_names = set(after_order)
     renamed_bases: dict[str, str] = {}
     for new_name in after_order:
         old_name = old_for_new.get(new_name)
@@ -151,12 +161,15 @@ def match_glyphs(
 
     # The old font's glyphs that aren't in the new one, after the glyph before them
     # in the old font (by its new name), or None for the ones at the start. Old
-    # glyphs replaced by a new glyph of the same name are left out.
+    # glyphs replaced by a new glyph, of the same name or by `old_names`, are left
+    # out.
     removed_after: dict[str | None, list[str]] = {}
     previous: str | None = None
     for name in before_order:
         if name in new_for_old:
             previous = new_for_old[name]
+        elif name in replaced:
+            previous = replaced[name]
         elif name in after_names:
             previous = name
         else:
@@ -254,7 +267,7 @@ def write_hinting_page(
     after_path: Path,
     output_path: Path,
     page_name: str | None = None,
-    old_names: Mapping[str, str] | None = None,
+    old_names: Mapping[str, str | Sequence[str]] | None = None,
 ) -> Path:
     """
     Writes a page to inspect the TrueType hinting of two versions of a font on
@@ -262,8 +275,9 @@ def write_hinting_page(
     per em, and a waterfall of a glyph's sizes. The page and copies of the fonts are
     saved in `output_path`, and the page is named `page_name` (by default, the new
     font's name with "-hinting.html"). Glyphs are matched by `old_names` (a new
-    glyph's name: its old glyph's name), if given, then by name, then by Unicode
-    value (see `match_glyphs()`). Returns the page's path.
+    glyph's name: its old glyph's name, or a list of them, the first matched and
+    the others replaced), if given, then by name, then by Unicode value (see
+    `match_glyphs()`). Returns the page's path.
     """
     output_path.mkdir(parents=True, exist_ok=True)
     page_path = output_path.joinpath(page_name or f"{after_path.stem}-hinting.html")

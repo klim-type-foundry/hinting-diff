@@ -116,8 +116,9 @@ def main(argv: list[str] | None = None) -> int:
         metavar="FILE",
         help="a text file of renamed glyphs, each on a line with its old and new "
         'name, e.g. "Ahoi Ahookabove", to show them in the same place in the old and '
-        "the new font. Lines starting with # are skipped. Glyphs are matched by name, "
-        "and by Unicode value, too",
+        "the new font. If several old glyphs became one, give each on a line: the "
+        "first is shown with it. Lines starting with # are skipped. Glyphs are "
+        "matched by name, and by Unicode value, too",
     )
     screenshot_group = parser.add_argument_group(
         "screenshots",
@@ -217,17 +218,20 @@ def main(argv: list[str] | None = None) -> int:
     )
 
 
-def _read_old_names(parser: argparse.ArgumentParser, path: Path) -> dict[str, str]:
+def _read_old_names(
+    parser: argparse.ArgumentParser, path: Path
+) -> dict[str, list[str]]:
     """
     Reads a text file of renamed glyphs, each on a line with its old and new name,
-    separated by spaces or tabs, and returns their old names by their new name.
-    Empty lines and lines starting with "#" are skipped.
+    separated by spaces or tabs, and returns their old names by their new name, in
+    the file's order: a new glyph that several old glyphs became is on a line for
+    each. Empty lines and lines starting with "#" are skipped.
     """
     try:
         lines = path.read_text("utf-8").splitlines()
     except (OSError, ValueError) as error:
         parser.error(f"can't read {path}: {error}")
-    old_names: dict[str, str] = {}
+    old_names: dict[str, list[str]] = {}
     for line_number, line in enumerate(lines, start=1):
         names = line.split()
         if not names or names[0].startswith("#"):
@@ -238,12 +242,12 @@ def _read_old_names(parser: argparse.ArgumentParser, path: Path) -> dict[str, st
                 f'e.g. "Ahoi Ahookabove": {line.strip()}'
             )
         old_name, new_name = names
-        if new_name in old_names:
+        new_old_names = old_names.setdefault(new_name, [])
+        if old_name in new_old_names:
             parser.error(
-                f"line {line_number} of {path} gives {new_name} a second old name: "
-                f"{line.strip()}"
+                f"line {line_number} of {path} repeats an earlier line: {line.strip()}"
             )
-        old_names[new_name] = old_name
+        new_old_names.append(old_name)
     return old_names
 
 
@@ -254,7 +258,7 @@ def _write_pages(
     output_path: Path,
     commit: str | None = None,
     screenshot_options: _ScreenshotOptions | None = None,
-    old_names: dict[str, str] | None = None,
+    old_names: dict[str, list[str]] | None = None,
 ) -> int:
     """
     Writes a page for each old and new font with the same name, and an index page

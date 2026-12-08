@@ -206,6 +206,22 @@ def test_match_glyphs_replaced(font_factory):
     assert [new_name for _, new_name in glyphs] == GLYPH_ORDER[1:]
 
 
+def test_match_glyphs_several_old_names(font_factory):
+    # "a" and "a.alt" both became "acutecomb": it's shown with "a", and "a.alt"
+    # isn't shown as removed
+    before_path = font_factory("before/Test-Regular.ttf")
+    after_path = font_factory(
+        "after/Test-Regular.ttf", glyph_order=[n for n in GLYPH_ORDER if n != "a.alt"]
+    )
+
+    glyphs = match_glyphs(
+        TTFont(before_path), TTFont(after_path), {"acutecomb": ["a", "a.alt"]}
+    )
+
+    assert ("a", "acutecomb") in glyphs
+    assert ("a.alt", None) not in glyphs
+
+
 def test_write_hinting_page_renamed(font_factory, tmp_path):
     before_path = font_factory("before/Test-Regular.ttf")
     after_path = rename_glyphs(font_factory("after/Test-Regular.ttf"), {"A": "A.new"})

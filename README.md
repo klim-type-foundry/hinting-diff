@@ -102,9 +102,11 @@ options:
                         hinting-diff)
   --old-names FILE      a text file of renamed glyphs, each on a line with its
                         old and new name, e.g. "Ahoi Ahookabove", to show them
-                        in the same place in the old and the new font. Lines
-                        starting with # are skipped. Glyphs are matched by
-                        name, and by Unicode value, too
+                        in the same place in the old and the new font. If
+                        several old glyphs became one, give each on a line:
+                        the first is shown with it. Lines starting with # are
+                        skipped. Glyphs are matched by name, and by Unicode
+                        value, too
   --version             show program's version number and exit
 
 screenshots:
@@ -353,7 +355,8 @@ Its arguments are:
   name with `-hinting.html`, e.g. `Family-Regular-hinting.html`.
 - `old_names` (optional): renamed glyphs' old names, by their new name, e.g.
   `{"Ahookabove": "Ahoi"}`, from the tool that renamed them, to match them (see
-  [How it works](#how-it-works)).
+  [How it works](#how-it-works)). A glyph that several old glyphs became has a
+  list of them, e.g. `{"brevecmb_tildecmb": ["brevetilde", "brevetildecmb"]}`.
 
 It returns the page's path. The copies of the fonts are saved next to the page as
 `hinting-old-<new font's file name>` and `hinting-new-<new font's file name>`, so
@@ -534,8 +537,17 @@ Ahoi        Ahookabove
 ahoi        ahookabove
 ```
 
+If several old glyphs became one, give each on a line. The glyph is shown with
+the first, and the others aren't shown, as they were replaced by it:
+
+```text
+brevetilde    brevecmb_tildecmb
+brevetildecmb brevecmb_tildecmb
+```
+
 `old_names` is a dictionary of old names by new name instead, e.g.
-`{"Ahookabove": "Ahoi"}`.
+`{"Ahookabove": "Ahoi"}`, or `{"brevecmb_tildecmb": ["brevetilde",
+"brevetildecmb"]}` for several.
 A glyph can be matched with an old glyph it was copied from too, even if that
 old glyph is still in the new font. An old glyph replaced by a glyph of the same
 name, e.g. `dotbelowcmb` when `dotbelow` was renamed `dotbelowcmb`, isn't shown on

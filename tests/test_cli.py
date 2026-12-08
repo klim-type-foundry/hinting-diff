@@ -13,11 +13,14 @@ def test_main(font_path, tmp_path, capsys):
 
 
 def test_main_old_names(font_factory, tmp_path, capsys):
-    before_path = font_factory("before/Test-Regular.ttf", glyph_order=[".notdef", "x"])
+    before_path = font_factory(
+        "before/Test-Regular.ttf", glyph_order=[".notdef", "x", "w"]
+    )
     after_path = font_factory("after/Test-Regular.ttf", glyph_order=[".notdef", "y"])
     names_path = tmp_path.joinpath("old-names.txt")
-    # Comments, empty lines, and tabs or several spaces between the names are fine
-    names_path.write_text("# Renamed glyphs\n\nx\t y\n")
+    # Comments, empty lines, and tabs or several spaces between the names are fine.
+    # "x" and "w" both became "y", which is shown with "x".
+    names_path.write_text("# Renamed glyphs\n\nx\t y\nw y\n")
     output_path = tmp_path.joinpath("out")
 
     assert (
@@ -36,6 +39,7 @@ def test_main_old_names(font_factory, tmp_path, capsys):
 
     page = output_path.joinpath("Test-Regular-hinting.html").read_text()
     assert '"name": "y", "oldName": "x"' in page
+    assert '"name": "w"' not in page
 
 
 @pytest.mark.parametrize(
@@ -43,7 +47,7 @@ def test_main_old_names(font_factory, tmp_path, capsys):
     [
         ("x\n", "line 1 of"),
         ("# Renamed glyphs\nx y z\n", "line 2 of"),
-        ("x y\nz y\n", "gives y a second old name"),
+        ("x y\nx y\n", "line 2 of"),
         (b"\xff", "can't read"),
     ],
 )
