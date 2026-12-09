@@ -4,13 +4,9 @@
 # by tests/conftest.py's build_font().
 name: Check screenshots workflow
 on:
+  # On every pull request, so it can be a required check: a required check that a
+  # path filter skips never reports, and blocks the pull request
   pull_request:
-    paths:
-      - .github/workflows/screenshots.yml
-      - .github/workflows/check-screenshots.yml
-      - src/**
-      - tests/workflow-fonts/**
-      - pyproject.toml
   push:
     branches:
       - main

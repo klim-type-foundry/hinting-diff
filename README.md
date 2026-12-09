@@ -47,7 +47,8 @@ hinting-diff old/Family-Regular.ttf new/Family-Regular.ttf -o hinting-diff/
 ```
 
 This writes `hinting-diff/Family-Regular-hinting.html`, with copies of both
-fonts next to it, and prints the page's path. Open it in a browser on Windows.
+fonts and of the two fonts it uses for missing glyphs and characters next to it
+(see [How it works](#how-it-works)), and prints the page's path. Open it in a browser on Windows.
 
 To compare a family, give the folders of the old and the new fonts, or the fonts
 with `-fb`/`--fonts-before` and `-fa`/`--fonts-after`, as in
@@ -72,9 +73,9 @@ options:
 
 ```text
 usage: 
-  hinting-diff [-h] [-o OUT] [--screenshot ...] [--version] BEFORE AFTER
-  hinting-diff [-h] [-o OUT] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  hinting-diff [-h] [-o OUT] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
+  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
+  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
+  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
 
 Write pages to compare the TrueType hinting of two versions of fonts. Give the
 old and new font, or folders of them, or several fonts with -fb and -fa: fonts
@@ -99,6 +100,13 @@ options:
   -o OUT, --out OUT, --output OUT
                         folder for the pages and copies of the fonts (default:
                         hinting-diff)
+  --old-names FILE      a text file of renamed glyphs, each on a line with its
+                        old and new name, e.g. "Ahoi Ahookabove", to show them
+                        in the same place in the old and the new font. If
+                        several old glyphs became one, give each on a line:
+                        the first is shown with it. Lines starting with # are
+                        skipped. Glyphs are matched by name, and by Unicode
+                        value, too
   --version             show program's version number and exit
 
 screenshots:
@@ -114,29 +122,42 @@ screenshots:
   --screenshot-ppem PPEM [PPEM ...]
                         sizes of the glyphs, in ppem (default: 16)
   --screenshot-text TEXT
-                        the sample text: "all" (every character the new font
-                        encodes), "basic" (Basic Latin) or your own text
+                        the sample text: "all" (every character both fonts
+                        encode), "basic" (Basic Latin) or your own text
                         (default: basic)
 ```
 
 The page has:
 
-- **Sample text**, which starts as every character the new font encodes
-  (without combining marks or spaces), for a quick look over the whole character
-  set. Choose **Basic Latin** in the **Text** menu for its letters, figures and
-  punctuation, or edit the text to use your own (**Custom**). Tick **Text
-  waterfall** to show the text from 8 to 64 ppem, one line for each size, cut off
-  at the right: editing the text at one size changes it at the others.
-- **Every glyph**, at the **Font Size** you choose (48 ppem to start with).
-  Hover over a glyph to see its name, or filter the glyphs by name. Glyphs that
-  are only in one of the fonts say so.
-- **A waterfall** of a glyph from 8 to 64 ppem: click a glyph to show it.
+- **Sample text**, which starts as every character the fonts encode (without
+  combining marks or spaces), for a quick look over the whole character set. So
+  that switching fonts doesn't move the text, the characters that are in both
+  fonts with the same width come first, then those whose width changed, then
+  those only in the new font, then those only in the old one (a character a font
+  doesn't have isn't shown in it). Choose **Basic Latin** in the **Text** menu
+  for its letters, figures and punctuation, or edit the text to use your own
+  (**Custom**). Click **Show waterfall** under it to unroll the text at each of
+  its waterfall's sizes, wrapped, with the size above it: editing the text at
+  one size changes it at the others. Set the text's **Line spacing** in the
+  **Text** menu, from 0 to 3 times the font size (1.4 to start with).
+- **Every glyph**, at the default font size. Hover over a glyph, tab to it or tap
+  it to see its name and Unicode values (Escape hides them), or filter the glyphs
+  by name. A glyph that's only in one of
+  the fonts is shown as a .notdef in the other.
+- **A waterfall** of a glyph: click a glyph to show it.
+- The **Font Sizes**, in ppem: **Default**, the size of the text and the glyphs
+  (48 ppem to start with), and the sizes of the **Text Waterfall**
+  (`10-14,16,18,21,36,48` to start with) and the **Glyph Waterfall** (`8-56`).
+  Give a waterfall's sizes as when printing pages: a range, sizes, or both,
+  separated by commas, e.g. `9-24`, `12, 18, 48` or `8-12, 16, 24-32` (from 1 to
+  200 ppem).
 - For variable fonts, an **Instance** menu with the font's named instances.
 
-The size, font, text, filter and selected glyph are kept for the browser
-tab's session, so they stay the same when you open another font's page in the
-same tab. They can be given in the page's URL too (see
-[Settings in the URL](#settings-in-the-url)).
+The size, font, text, line spacing, waterfall sizes and filter are kept for the
+browser tab's session, so they stay the same when you open another font's page
+in the same tab. They can be given in the page's URL too (see
+[Settings in the URL](#settings-in-the-url)). No glyph is selected when a page is
+opened or refreshed.
 
 Sizes are in device pixels, so they stay the same with browser zoom or display
 scaling (e.g. 150% in Windows), which change how many device pixels a CSS pixel
@@ -188,8 +209,10 @@ For each font, the screenshots are, in the old and the new font:
 - The sample text as a waterfall from 9 to 24 ppem, e.g.
   `Family-Regular-text-new.png`. Change the sizes with `--screenshot-sizes`,
   e.g. `--screenshot-sizes 8-32`, and the text with `--screenshot-text`: `all`
-  (every character the new font encodes), `basic` (Basic Latin, the default) or
-  your own text.
+  (every character both fonts encode), `basic` (Basic Latin, the default) or
+  your own text. A character that's only in one of the fonts is left out of
+  `all` and `basic`, so adding or removing one doesn't change the text's
+  screenshot: the glyphs' screenshots show it.
 - The glyphs at 16 ppem, e.g. `Family-Regular-glyphs-16ppem-new.png`. Give other
   sizes, or several, with `--screenshot-ppem`, e.g. `--screenshot-ppem 12 16`.
 
@@ -227,7 +250,7 @@ on:
 
 jobs:
   hinting:
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.3.1
+    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.4.0
     with:
       fonts: fonts/ttf
 ```
@@ -236,7 +259,7 @@ It compares the fonts with the same fonts in the pull request's base commit, as
 `--commit` does, uploads the pages and screenshots as an artifact named
 `hinting-screenshots`, and lists the screenshots that changed in the job's
 summary, with a link to the artifact. It installs the release of hinting-diff
-that matches the tag you give, e.g. `v0.3.1`. GitHub's Windows runners render
+that matches the tag you give, e.g. `v0.4.0`. GitHub's Windows runners render
 with ClearType at 100% display scaling, in Microsoft Edge, which is already
 installed there.
 
@@ -270,7 +293,7 @@ on:
 jobs:
   hinting:
     if: github.event.label.name == 'hinting screenshots'
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.3.1
+    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.4.0
     with:
       fonts: fonts/ttf
 ```
@@ -286,23 +309,26 @@ only the settings given change: the others stay as they were.
 |---|---|
 | `style` | A variable font's instance, by its name, e.g. `Bold`. This hides the page's own **Instance** menu, so a page that shows the hinting page in a frame (e.g. a report) can pick the instance. |
 | `font` | `old` or `new` |
-| `ppem` | The **Font Size**, in ppem, e.g. `12` (8–64, 72 or 96) |
+| `ppem` | The **Default** font size, in ppem, e.g. `12` (8–64, 72 or 96) |
 | `text` | The sample text: `all` (every character), `basic` (Basic Latin) or `custom` |
 | `custom` | Your own sample text, e.g. `Hamburgefonstiv`, which makes it the sample text |
-| `waterfall` | `1` to show the sample text as a waterfall, `0` to show it at the font size |
-| `sizes` | The waterfalls' sizes, e.g. `9-24` (8–64 by default) |
+| `waterfall` | `1` to show the sample text's waterfall under it, `0` to hide it |
+| `linespacing` | The sample text's **Line spacing**, from `0` to `3`, e.g. `1.6` (`1.4` by default) |
+| `sizes` | The **Text Waterfall**'s sizes, e.g. `9-24` or `12,18,48` (`10-14,16,18,21,36,48` by default) |
+| `glyphsizes` | The **Glyph Waterfall**'s sizes, e.g. `9-24` or `12,18,48` (`8-56` by default) |
 | `glyph` | The glyph shown in a waterfall, by its name, e.g. `a`, or nothing for none |
 | `filter` | The glyphs' filter, e.g. `.sc` |
-| `capture` | `1` to show only the samples, without the menus, the heading or the hints in the titles, for screenshots |
+| `capture` | `1` to show only the samples, without the menus or the heading, for screenshots |
 
 Encode characters that have a meaning in URLs, e.g. `%20` for a space, `%2B`
 for `+` (a `+` is read as a space), `%26` for `&` and `%23` for `#`. Unlike the
-other settings, `sizes` and `capture` aren't kept for the session.
+other settings, `capture` isn't kept for the session.
 
 Tools that take screenshots of the page can wait for the `data-ready` attribute
 on the `<html>` element, which is set once both fonts have loaded. The sample
-text, the glyph's waterfall and the glyphs are in elements with the IDs
-`text-box`, `waterfall` and `glyphs-box`.
+text (with its waterfall), the text's waterfall, the glyph's waterfall and the
+glyphs are in elements with the IDs `text-box`, `text-waterfall`, `waterfall` and
+`glyphs-box`.
 
 ## Python API
 
@@ -334,10 +360,16 @@ Its arguments are:
   it doesn't exist yet.
 - `page_name` (optional): the page's file name. By default, it's the new font's
   name with `-hinting.html`, e.g. `Family-Regular-hinting.html`.
+- `old_names` (optional): renamed glyphs' old names, by their new name, e.g.
+  `{"Ahookabove": "Ahoi"}`, from the tool that renamed them, to match them (see
+  [How it works](#how-it-works)). A glyph that several old glyphs became has a
+  list of them, e.g. `{"brevecmb_tildecmb": ["brevetilde", "brevetildecmb"]}`.
 
 It returns the page's path. The copies of the fonts are saved next to the page as
 `hinting-old-<new font's file name>` and `hinting-new-<new font's file name>`, so
-pages for several fonts can share a folder.
+pages for several fonts can share a folder. The fonts for missing glyphs and
+characters are saved next to it too, as `hinting-AND-Regular.otf` and
+`hinting-AdobeBlank.otf`.
 
 It doesn't check that the fonts exist first: a missing or broken font raises
 fontTools' or Python's own error (e.g. `FileNotFoundError`), and a font with too
@@ -415,8 +447,16 @@ The functions the page is made with can be used on their own:
   glyph mapped to a Private Use Area codepoint (see
   [How it works](#how-it-works)), and returns a `dict` of each glyph's name and
   codepoint. `.notdef` isn't mapped.
+- `match_glyphs(before_font, after_font, old_names=None)` matches the glyphs of
+  an old and a new `TTFont`, by their old names in `old_names`, by name, or by
+  Unicode value if they were renamed (see
+  [How it works](#how-it-works)), and returns them in the page's order as a
+  `list` of `(old name, new name)`, with `None` for a glyph that's only in one of
+  the fonts.
 - `get_sample_text(font)` returns every character a `TTFont` encodes, in
   codepoint order, without combining marks or characters that show nothing.
+- `get_font_names(font)` returns a `TTFont`'s family and style names and its
+  version number (e.g. `2.001`), which the page's titles show.
 - `get_named_instances(font)` returns a variable `TTFont`'s named instances as a
   list of `(name, coordinates)`, e.g. `("Bold", {"wght": 700.0})`. It returns an
   empty list for a static font.
@@ -491,6 +531,50 @@ Only their `cmap` table changes: the other tables, including `glyf`, `fpgm`,
 variable font swaps with feature variations (`rvrn`) at the selected instance
 show the swapped glyph, as they would in use.
 
+The glyphs are shown in the new font's glyph order, each in the same place in
+both fonts. Glyphs that were renamed are matched by their old names, if you give
+them with `--old-names` (or `old_names`), e.g. from the tool that renamed them.
+For `--old-names`, give a text file with each renamed glyph on a line, with its
+old and new name separated by spaces or tabs; lines starting with `#` are
+skipped:
+
+```text
+# Old name  New name
+Ahoi        Ahookabove
+ahoi        ahookabove
+```
+
+If several old glyphs became one, give each on a line. The glyph is shown with
+the first, and the others aren't shown, as they were replaced by it:
+
+```text
+brevetilde    brevecmb_tildecmb
+brevetildecmb brevecmb_tildecmb
+```
+
+`old_names` is a dictionary of old names by new name instead, e.g.
+`{"Ahookabove": "Ahoi"}`, or `{"brevecmb_tildecmb": ["brevetilde",
+"brevetildecmb"]}` for several.
+A glyph can be matched with an old glyph it was copied from too, even if that
+old glyph is still in the new font. An old glyph replaced by a glyph of the same
+name, e.g. `dotbelowcmb` when `dotbelow` was renamed `dotbelowcmb`, isn't shown on
+its own. Otherwise, a glyph that was renamed is
+matched by its Unicode value, e.g.
+`Ahoi` in the old font and `Ahookabove` in the new one, if both are U+1EA2.
+Either way, a renamed glyph's variants named with a suffix are matched too, e.g.
+`Ahoi.sc` and `Ahookabove.sc`, so they needn't be in the old names; hover over a
+glyph for both names. A glyph that's only in the old font comes after
+the glyph it came after in the old font. A glyph that's only in one of the fonts
+is shown in the other as a .notdef, with
+[Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef), as on
+diffenator2's pages. In the sample text, a character that a font doesn't have is
+left out instead, with [Adobe Blank](https://github.com/adobe-fonts/adobe-blank).
+Both fonts are saved next to the page, as `hinting-AND-Regular.otf` and
+`hinting-AdobeBlank.otf`, so it works without an internet connection; keep them
+with the page if you move it. They're
+licensed under the SIL Open Font License 1.1, and their licences are in the
+package's `fonts` folder.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome: see the
@@ -509,4 +593,10 @@ are adapted from diffenator2's.
 
 ## Licence
 
-[Apache License 2.0](https://github.com/klim-type-foundry/hinting-diff/blob/main/LICENSE.txt)
+[Apache License 2.0](https://github.com/klim-type-foundry/hinting-diff/blob/main/LICENSE.txt),
+except the fonts in
+[`src/hinting_diff/fonts`](https://github.com/klim-type-foundry/hinting-diff/tree/main/src/hinting_diff/fonts):
+[Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef) and
+[Adobe Blank](https://github.com/adobe-fonts/adobe-blank), Copyright Adobe,
+licensed under the [SIL Open Font License 1.1](https://openfontlicense.org), with
+their licences next to them.

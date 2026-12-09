@@ -12,6 +12,57 @@ def test_main(font_path, tmp_path, capsys):
     assert capsys.readouterr().out == f"{page_path}\n"
 
 
+def test_main_old_names(font_factory, tmp_path, capsys):
+    before_path = font_factory(
+        "before/Test-Regular.ttf", glyph_order=[".notdef", "x", "w"]
+    )
+    after_path = font_factory("after/Test-Regular.ttf", glyph_order=[".notdef", "y"])
+    names_path = tmp_path.joinpath("old-names.txt")
+    # Comments, empty lines, and tabs or several spaces between the names are fine.
+    # "x" and "w" both became "y", which is shown with "x".
+    names_path.write_text("# Renamed glyphs\n\nx\t y\nw y\n")
+    output_path = tmp_path.joinpath("out")
+
+    assert (
+        main(
+            [
+                str(before_path),
+                str(after_path),
+                "-o",
+                str(output_path),
+                "--old-names",
+                str(names_path),
+            ]
+        )
+        == 0
+    )
+
+    page = output_path.joinpath("Test-Regular-hinting.html").read_text()
+    assert '"name": "y", "oldName": "x"' in page
+    assert '"name": "w"' not in page
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("x\n", "line 1 of"),
+        ("# Renamed glyphs\nx y z\n", "line 2 of"),
+        ("x y\nx y\n", "line 2 of"),
+        (b"\xff", "can't read"),
+    ],
+)
+def test_main_old_names_errors(font_path, tmp_path, capsys, content, message):
+    names_path = tmp_path.joinpath("old-names.txt")
+    if isinstance(content, bytes):
+        names_path.write_bytes(content)
+    else:
+        names_path.write_text(content)
+    with pytest.raises(SystemExit) as exit_info:
+        main([str(font_path), str(font_path), "--old-names", str(names_path)])
+    assert exit_info.value.code == 2
+    assert message in capsys.readouterr().err
+
+
 def test_main_default_output(font_path, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert main([str(font_path), str(font_path)]) == 0

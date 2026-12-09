@@ -19,9 +19,9 @@ from hinting_diff.screenshot import (
 )
 
 _USAGE = """
-  %(prog)s [-h] [-o OUT] [--screenshot ...] [--version] BEFORE AFTER
-  %(prog)s [-h] [-o OUT] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  %(prog)s [-h] [-o OUT] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]"""
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]"""
 
 
 @dataclass(frozen=True)
@@ -110,6 +110,16 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("hinting-diff"),
         help="folder for the pages and copies of the fonts (default: hinting-diff)",
     )
+    parser.add_argument(
+        "--old-names",
+        type=Path,
+        metavar="FILE",
+        help="a text file of renamed glyphs, each on a line with its old and new "
+        'name, e.g. "Ahoi Ahookabove", to show them in the same place in the old and '
+        "the new font. If several old glyphs became one, give each on a line: the "
+        "first is shown with it. Lines starting with # are skipped. Glyphs are "
+        "matched by name, and by Unicode value, too",
+    )
     screenshot_group = parser.add_argument_group(
         "screenshots",
         "Take screenshots of each page in the old and the new font, in OUT/screenshots, "
@@ -142,11 +152,12 @@ def main(argv: list[str] | None = None) -> int:
         "--screenshot-text",
         default=DEFAULT_TEXT,
         metavar="TEXT",
-        help='the sample text: "all" (every character the new font encodes), '
-        f'"basic" (Basic Latin) or your own text (default: {DEFAULT_TEXT})',
+        help='the sample text: "all" (every character both fonts encode), "basic" '
+        f"(Basic Latin) or your own text (default: {DEFAULT_TEXT})",
     )
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
+    old_names = _read_old_names(parser, args.old_names) if args.old_names else None
     screenshot_options = (
         _ScreenshotOptions(
             args.screenshot_sizes, args.screenshot_ppem, args.screenshot_text
@@ -181,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.output,
                 args.commit,
                 screenshot_options,
+                old_names,
             )
     if args.paths:
         if args.fonts_before or args.fonts_after:
@@ -196,8 +208,47 @@ def main(argv: list[str] | None = None) -> int:
     else:
         parser.error("the old and the new fonts are needed")
     return _write_pages(
-        parser, before_paths, after_paths, args.output, None, screenshot_options
+        parser,
+        before_paths,
+        after_paths,
+        args.output,
+        None,
+        screenshot_options,
+        old_names,
     )
+
+
+def _read_old_names(
+    parser: argparse.ArgumentParser, path: Path
+) -> dict[str, list[str]]:
+    """
+    Reads a text file of renamed glyphs, each on a line with its old and new name,
+    separated by spaces or tabs, and returns their old names by their new name, in
+    the file's order: a new glyph that several old glyphs became is on a line for
+    each. Empty lines and lines starting with "#" are skipped.
+    """
+    try:
+        lines = path.read_text("utf-8").splitlines()
+    except (OSError, ValueError) as error:
+        parser.error(f"can't read {path}: {error}")
+    old_names: dict[str, list[str]] = {}
+    for line_number, line in enumerate(lines, start=1):
+        names = line.split()
+        if not names or names[0].startswith("#"):
+            continue
+        if len(names) != 2:
+            parser.error(
+                f"line {line_number} of {path} should have a glyph's old and new name, "
+                f'e.g. "Ahoi Ahookabove": {line.strip()}'
+            )
+        old_name, new_name = names
+        new_old_names = old_names.setdefault(new_name, [])
+        if old_name in new_old_names:
+            parser.error(
+                f"line {line_number} of {path} repeats an earlier line: {line.strip()}"
+            )
+        new_old_names.append(old_name)
+    return old_names
 
 
 def _write_pages(
@@ -207,6 +258,7 @@ def _write_pages(
     output_path: Path,
     commit: str | None = None,
     screenshot_options: _ScreenshotOptions | None = None,
+    old_names: dict[str, list[str]] | None = None,
 ) -> int:
     """
     Writes a page for each old and new font with the same name, and an index page
@@ -236,7 +288,11 @@ def _write_pages(
     page_paths: list[Path] = []
     for before_path, after_path in font_match.pairs:
         try:
-            page_paths.append(write_hinting_page(before_path, after_path, output_path))
+            page_paths.append(
+                write_hinting_page(
+                    before_path, after_path, output_path, old_names=old_names
+                )
+            )
         except Exception as error:  # noqa: BLE001
             print(f"hinting-diff: error: {after_path.name}: {error}", file=sys.stderr)
         else:

@@ -5,8 +5,10 @@ from hinting_diff.matching import FontMatch, find_fonts, match_fonts
 from hinting_diff.page import (
     GLYPH_CODEPOINT_START,
     add_glyph_codepoints,
+    get_font_names,
     get_named_instances,
     get_sample_text,
+    match_glyphs,
     write_hinting_page,
     write_index_page,
 )
@@ -32,9 +34,11 @@ __all__ = [
     "__version__",
     "add_glyph_codepoints",
     "find_fonts",
+    "get_font_names",
     "get_named_instances",
     "get_sample_text",
     "match_fonts",
+    "match_glyphs",
     "open_browser",
     "save_fonts_at_commit",
     "take_screenshots",
