@@ -8,6 +8,8 @@ from fontTools.ttLib import TTFont
 
 from hinting_diff import (
     GLYPH_CODEPOINT_START,
+    UI_CSS_FILENAME,
+    UI_JS_FILENAME,
     add_glyph_codepoints,
     get_font_names,
     get_named_instances,
@@ -15,6 +17,7 @@ from hinting_diff import (
     match_glyphs,
     write_hinting_page,
     write_index_page,
+    write_ui_assets,
 )
 from tests.conftest import GLYPH_ORDER
 
@@ -432,18 +435,62 @@ UNSUPPORTED_SCRIPT = {
 }
 
 
-def test_page_script_works_in_old_browsers(font_path, tmp_path):
+@pytest.mark.parametrize("script_name", ["page", "ui"])
+def test_page_script_works_in_old_browsers(font_path, tmp_path, script_name):
     page = write_hinting_page(font_path, font_path, tmp_path).read_text()
-    script = re.search(r"<script>(.*)</script>", page, re.DOTALL)
-    assert script is not None
+    if script_name == "page":
+        script = re.search(r"<script>(.*)</script>", page, re.DOTALL)
+        assert script is not None
+        code = script[1]
+    else:
+        # The UI's script, which other pages use too
+        code = tmp_path.joinpath(UI_JS_FILENAME).read_text()
     # Without comments, the page's data and strings, which can contain anything
-    code = re.sub(r"^var DATA = .*$", "", script[1], flags=re.MULTILINE)
+    code = re.sub(r"^var DATA = .*$", "", code, flags=re.MULTILINE)
     code = re.sub(r"//[^\n]*", "", code)
     code = re.sub(r'"(\\.|[^"\\])*"' + r"|'(\\.|[^'\\])*'", '""', code)
     found = [
         name for name, pattern in UNSUPPORTED_SCRIPT.items() if re.search(pattern, code)
     ]
     assert found == []
+
+
+def test_write_ui_assets(tmp_path):
+    output_path = tmp_path.joinpath("output", "nested")
+    paths = write_ui_assets(output_path)
+    assert paths == [
+        output_path.joinpath("hinting-diff-ui.css"),
+        output_path.joinpath("hinting-diff-ui.js"),
+    ]
+    package = resources.files("hinting_diff")
+    for path in paths:
+        assert path.read_bytes() == package.joinpath(path.name).read_bytes()
+    # The script's functions are on one global, for other pages to use
+    assert "window.HintingDiffUI = ui;" in paths[1].read_text()
+
+
+def test_write_hinting_page_ui_assets(font_path, tmp_path):
+    # The page uses the UI's stylesheet and script, before its own, so it can
+    # change what it needs to
+    page = write_hinting_page(font_path, font_path, tmp_path).read_text()
+    assert page.index(f'<link rel="stylesheet" href="{UI_CSS_FILENAME}">') < (
+        page.index("<style>")
+    )
+    assert page.index(f'<script src="{UI_JS_FILENAME}"></script>') < (
+        page.index("<script>")
+    )
+    for filename in (UI_CSS_FILENAME, UI_JS_FILENAME):
+        assert tmp_path.joinpath(filename).is_file()
+
+
+def test_ui_script_api_documented():
+    # The functions on window.HintingDiffUI, which the README lists
+    script = resources.files("hinting_diff").joinpath(UI_JS_FILENAME).read_text()
+    names = re.findall(r"^  ui\.(\w+) = ", script, flags=re.MULTILINE)
+    assert "parseSizes" in names
+    readme = Path(__file__).parent.parent.joinpath("README.md").read_text()
+    for name in names:
+        assert f"`{name}" in readme, name
 
 
 def test_write_index_page(font_factory, tmp_path):
