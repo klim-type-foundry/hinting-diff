@@ -594,9 +594,11 @@ write_screenshot_list(screenshots, output_path)
 ```
 
 - `open_browser()` is a context manager that starts a headless browser, Microsoft
-  Edge on Windows or Playwright's Chromium, and closes it afterwards. It raises an
-  `ImportError` without the `screenshot` extra, and a `RuntimeError` if no browser
-  can be started.
+  Edge on Windows or Playwright's Chromium, and closes it afterwards. Playwright's
+  Chromium is started without font hinting, which browsers only apply to TrueType
+  fonts on Windows anyway, as on Linux it can draw the same text a pixel apart
+  from one page load to the next. It raises an `ImportError` without the
+  `screenshot` extra, and a `RuntimeError` if no browser can be started.
 - `take_screenshots(page_path, output_path, browser, sizes=(9, 24), ppems=(16,),
   text="basic")` saves the screenshots of a page in `output_path`, which is made
   if it doesn't exist yet, and returns them as a list of `Screenshot`s, with:

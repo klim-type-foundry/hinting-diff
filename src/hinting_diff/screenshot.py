@@ -52,6 +52,13 @@ class Screenshot:
     changed: bool
 
 
+# Elsewhere than on Windows, browsers don't apply TrueType hinting, and on Linux,
+# Chromium's light hinting with FreeType can draw the same text a pixel apart from
+# one page load to the next, so screenshots of the same text could differ. Without
+# hinting, the same text is always drawn the same
+_CHROMIUM_ARGS = ["--font-render-hinting=none"]
+
+
 @contextmanager
 def open_browser() -> Iterator["Browser"]:
     """
@@ -74,7 +81,7 @@ def open_browser() -> Iterator["Browser"]:
                 pass
         if browser is None:
             try:
-                browser = playwright.chromium.launch()
+                browser = playwright.chromium.launch(args=_CHROMIUM_ARGS)
             except Error as error:
                 raise RuntimeError(
                     "a browser couldn't be started, so install Playwright's "
