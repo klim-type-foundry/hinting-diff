@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Hinting: {{title}}</title>
+<!-- hinting-diff's UI: the menus, titles, strip and sample text, which other pages
+     can use too (see write_ui_assets()) -->
+<link rel="stylesheet" href="{{ui_css}}">
 <style>
 /* The page has to work in old browsers too, as hinting is checked on old versions
    of Windows (e.g. Internet Explorer 11, Chrome 49 and Firefox 52), so newer CSS
@@ -20,38 +23,9 @@
    shows every character as an empty glyph with no width. It's in the page too,
    and licensed under the SIL Open Font License 1.1 as well. */
 @font-face { font-family: "Adobe Blank"; src: url("{{blank_font}}"); }
-/* The look of diffenator2's pages, so the page fits in with them in a report.
-   These styles are adapted from diffenator2's templates/_base.html
-   (https://github.com/googlefonts/diffenator2), Copyright Google LLC, licensed
-   under the Apache License 2.0 */
-html { font-family: sans-serif; }
-body { font-family: Helvetica; }
-#nav { position: fixed; right: 20px; z-index: 100; }
-.nav-item { display: block; cursor: pointer; -webkit-user-select: none;
-  -moz-user-select: none; -ms-user-select: none; user-select: none;
-  text-align: left; color: white; background-color: black; font-size: 9pt;
-  padding: 5px; margin: 2px; }
-#font-toggle { text-align: center; }
-/* A strip down the left edge of the page, so it's clear at a glance which font is
-   shown: blue for old, yellow for new, as light and as saturated as each other */
-#font-strip { position: fixed; top: 0; bottom: 0; left: 0; width: 4px;
-  z-index: 100; }
-#font-strip.old { background-color: #248cf5; }
-#font-strip.new { background-color: #f5a623; }
 /* Space between the strip and the page */
 body { margin-left: 18px; }
-/* .nav-item's display would show hidden items */
-.nav-item[hidden] { display: none; }
-.nav-item select, .nav-item input { background-color: black; color: white;
-  font-size: 9pt; }
-#filter, .sizes-input { border: 1px solid white; }
-/* The menus' labels on the left, and their fields in a column on the right, all
-   as wide, in a table on each menu, which old browsers lay out too */
-.nav-table { width: 100%; border-collapse: collapse; margin-top: 2px; }
-.nav-table td { padding: 2px 0; text-align: left; }
-.nav-table td + td { padding-left: 6px; text-align: right; }
-.nav-table select, .nav-table input { width: 7.5em; -webkit-box-sizing: border-box;
-  box-sizing: border-box; }
+#filter { border: 1px solid white; }
 /* The Line spacing slider, black and white like the rest of the menus: a black
    bar outlined in white, with a white handle, both rectangular, in each browser
    engine's own way */
@@ -72,15 +46,6 @@ body { margin-left: 18px; }
 #line-spacing::-ms-fill-lower, #line-spacing::-ms-fill-upper { background: black; }
 #line-spacing::-ms-thumb { width: 6px; height: 12px; background: white;
   border: none; border-radius: 0; }
-/* Sizes that can't be read, which are ignored until they're fixed */
-.sizes-input.invalid { border-color: #f44; }
-.box-title { width: 100%; font-size: 8pt; font-weight: 700;
-  border-top: 1px solid black; padding-top: 5px; margin-bottom: 10pt;
-  display: block; }
-/* The size and other details in a title, after the font's name in bold */
-.title-details { font-weight: 300; }
-.box { margin-bottom: 20pt; }
-.warning { font-size: 9pt; }
 .sample { font-kerning: none; font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
   font-synthesis: none; line-height: 1.2; white-space: pre; }
 .box-text { outline: none; }
@@ -92,26 +57,10 @@ body { margin-left: 18px; }
   .text-stack .box-text { word-break: normal; overflow-wrap: anywhere; }
 }
 #text-sample-stack, #text-waterfall { margin-right: 220px; }
-/* The text in the font that's shown, over the same text in the other font, which
-   is hidden but takes up as much room: so the text is as tall as it is in the
-   font that needs more lines, and switching fonts doesn't move what's below it */
-.text-stack { display: -ms-flexbox; display: flex; -ms-flex-align: start;
-  align-items: flex-start; }
-.text-stack > .box-text { -ms-flex: none; flex: none; width: 100%; }
-.text-stack > .text-ghost { margin-left: -100%; visibility: hidden; }
-/* Shows or hides the waterfall, under the text */
-.waterfall-toggle { display: block; margin: 10pt 0; padding: 0; border: none;
-  background: none; color: inherit; font-family: inherit; font-size: 8pt;
-  font-weight: 700; cursor: pointer; }
-/* The text at each size, with its size above it, as on the Font Testing Page
-   (https://github.com/impallari/font-testing-page) */
-.text-line { margin-bottom: 12pt; }
-.text-line .size-label { margin-bottom: 4pt; }
 .font-old { font-family: "hinting-old", "Adobe NotDef"; }
 .font-new { font-family: "hinting-new", "Adobe NotDef"; }
 .box-text.font-old { font-family: "hinting-old", "Adobe Blank"; }
 .box-text.font-new { font-family: "hinting-new", "Adobe Blank"; }
-.size-label { display: block; font-size: 7pt; color: #888; }
 /* Margins rather than `gap`, which old browsers don't support in flex layouts */
 #waterfall-samples { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap;
   flex-wrap: wrap; -ms-flex-align: baseline; align-items: baseline;
@@ -226,12 +175,18 @@ hinting on Windows, so open this page on Windows to inspect it.</p>
 <div id="glyphs"></div>
 </div>
 </div>
+<script src="{{ui_js}}"></script>
 <script>
 // ES5 only, without newer DOM methods (e.g. `replaceChildren()` or `append()`), as
 // the page has to work in old browsers too, e.g. Internet Explorer 11, Chrome 49
 // and Firefox 52 on old versions of Windows. tests/test_page.py checks for some of
 // the newer syntax and methods.
 var DATA = {{hinting_json}};
+// hinting-diff's UI, which other pages can use too (see hinting-diff-ui.js)
+var ui = window.HintingDiffUI;
+var removeChildren = ui.removeChildren;
+var setChildren = ui.setChildren;
+var setHidden = ui.setHidden;
 var fontToggle = document.getElementById("font-toggle");
 var fontStrip = document.getElementById("font-strip");
 var ppemSelect = document.getElementById("ppem");
@@ -251,78 +206,23 @@ function sizeRange(min, max) {
   for (var size = min; size <= max; size++) sizes.push(size);
   return sizes;
 }
-// Sizes as they're given when printing pages: ranges and sizes, separated by
-// commas, e.g. "8-64", "12, 18, 48" or "8-12, 18, 24-30", from 1 to MAX_SIZE ppem.
-// Returns them in order, without repeats, or null if they can't be read.
-function parseSizes(text) {
-  var parts = String(text).split(",");
-  var found = {};
-  var sizes = [];
-  for (var i = 0; i < parts.length; i++) {
-    var part = parts[i].replace(/^\s+|\s+$/g, "");
-    if (!part) continue;
-    var match = /^(\d+)(?:\s*[-\u2013]\s*(\d+))?$/.exec(part);
-    if (!match) return null;
-    var min = Number(match[1]);
-    var max = match[2] === undefined ? min : Number(match[2]);
-    if (min < 1 || min > max || max > MAX_SIZE) return null;
-    for (var size = min; size <= max; size++) {
-      if (!found[size]) {
-        found[size] = true;
-        sizes.push(size);
-      }
-    }
-  }
-  if (!sizes.length) return null;
-  return sizes.sort(function (a, b) {
-    return a - b;
-  });
-}
-
 // The sizes, with runs as ranges, e.g. "8–12, 18 ppem"
 function formatSizes(sizes) {
-  var parts = [];
-  for (var i = 0; i < sizes.length; i++) {
-    var start = sizes[i];
-    while (i + 1 < sizes.length && sizes[i + 1] === sizes[i] + 1) i++;
-    parts.push(start === sizes[i] ? String(start) : start + "\u2013" + sizes[i]);
-  }
-  return parts.join(", ") + " ppem";
-}
-
-// The sizes of a waterfall, in ppem: as they're typed in its field (see
-// parseSizes()), and the sizes themselves
-function waterfallSizes(inputId, defaultText) {
-  return {
-    input: document.getElementById(inputId),
-    text: defaultText,
-    sizes: parseSizes(defaultText),
-    // The field's text when it last changed
-    lastText: defaultText
-  };
-}
-
-// Uses sizes typed in a waterfall's field, or given in the URL or the session, if
-// they can be read. Returns whether they could.
-function setSizes(waterfall, text) {
-  var sizes = parseSizes(text);
-  if (!sizes) return false;
-  waterfall.text = String(text);
-  waterfall.sizes = sizes;
-  return true;
-}
-
-// Shows the sizes in the waterfall's field
-function showSizes(waterfall) {
-  waterfall.input.value = waterfall.lastText = waterfall.text;
-  waterfall.input.className = "sizes-input";
+  return ui.formatSizes(sizes, "ppem");
 }
 
 var PPEM_SIZES = sizeRange(8, 64).concat([72, 96]);
-var MAX_SIZE = 200;
-// The sizes of the text's waterfall and of a glyph's
-var textSizes = waterfallSizes("text-sizes", "10-14,16,18,21,36,48");
-var glyphSizes = waterfallSizes("glyph-sizes", "8-56");
+// The sizes of the text's waterfall and of a glyph's, in ppem, as they're typed in
+// their fields, e.g. "8-64" or "12, 18, 48" (see ui.sizesField())
+var textSizes = ui.sizesField(
+  document.getElementById("text-sizes"),
+  "10-14,16,18,21,36,48",
+  { change: saveSettings, render: renderText }
+);
+var glyphSizes = ui.sizesField(document.getElementById("glyph-sizes"), "8-56", {
+  change: saveSettings,
+  render: renderWaterfall
+});
 var DEFAULT_PPEM = 48;
 // The settings are kept for the browser tab's session, so they stay the same when
 // another font's page is opened in the same tab (e.g. in a report's frame)
@@ -364,18 +264,6 @@ function indexWhere(items, test) {
     if (test(items[i])) return i;
   }
   return -1;
-}
-
-function removeChildren(element) {
-  while (element.firstChild) element.removeChild(element.firstChild);
-}
-
-// Appended as one fragment, so the page is laid out once
-function setChildren(element, children) {
-  var fragment = document.createDocumentFragment();
-  for (var i = 0; i < children.length; i++) fragment.appendChild(children[i]);
-  removeChildren(element);
-  element.appendChild(fragment);
 }
 
 // Like String.fromCodePoint(), for codepoints above U+FFFF too
@@ -421,12 +309,6 @@ function sampleText() {
   return capture ? DATA.sharedText : DATA.sampleText;
 }
 
-function setHidden(element, hidden) {
-  element.hidden = hidden;
-  // For browsers that don't hide elements with the `hidden` attribute
-  element.style.display = hidden ? "none" : "";
-}
-
 if (!/Win/.test(navigator.userAgent)) {
   setHidden(document.getElementById("platform-warning"), false);
 }
@@ -446,12 +328,8 @@ DATA.instances.forEach(function (instance, index) {
 });
 setHidden(document.getElementById("instance-item"), !DATA.instances.length);
 
-// Storage can be unavailable, e.g. for pages opened from files in some browsers
 function loadSettings() {
-  var settings = null;
-  try {
-    settings = JSON.parse(sessionStorage.getItem(SETTINGS_KEY));
-  } catch (error) {}
+  var settings = ui.loadSettings(SETTINGS_KEY);
   if (!settings) return;
   if (PPEM_SIZES.indexOf(settings.ppem) >= 0) ppemSelect.value = String(settings.ppem);
   if (settings.font === "old" || settings.font === "new") font = settings.font;
@@ -465,10 +343,8 @@ function loadSettings() {
   }
   textWaterfall = settings.textWaterfall === true;
   if (isLineSpacing(settings.lineSpacing)) lineSpacing = settings.lineSpacing;
-  if (typeof settings.sizes === "string") setSizes(textSizes, settings.sizes);
-  if (typeof settings.glyphSizes === "string") {
-    setSizes(glyphSizes, settings.glyphSizes);
-  }
+  if (typeof settings.sizes === "string") textSizes.set(settings.sizes);
+  if (typeof settings.glyphSizes === "string") glyphSizes.set(settings.glyphSizes);
 }
 
 function saveSettings() {
@@ -483,9 +359,7 @@ function saveSettings() {
     sizes: textSizes.text,
     glyphSizes: glyphSizes.text
   };
-  try {
-    sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch (error) {}
+  ui.saveSettings(SETTINGS_KEY, settings);
 }
 
 loadSettings();
@@ -555,9 +429,9 @@ function applyUrlSettings() {
   var lineSpacingParam = Number(hashParam("linespacing") || NaN);
   if (isLineSpacing(lineSpacingParam)) lineSpacing = lineSpacingParam;
   var sizes = hashParam("sizes");
-  if (sizes !== null) setSizes(textSizes, sizes);
+  if (sizes !== null) textSizes.set(sizes);
   var glyphSizesParam = hashParam("glyphsizes");
-  if (glyphSizesParam !== null) setSizes(glyphSizes, glyphSizesParam);
+  if (glyphSizesParam !== null) glyphSizes.set(glyphSizesParam);
   var glyphParam = hashParam("glyph");
   if (glyphParam !== null) {
     selectedGlyph = findGlyph(glyphParam);
@@ -572,8 +446,8 @@ function applyUrlSettings() {
 
   textChoiceSelect.value = textChoice;
   showLineSpacing();
-  showSizes(textSizes);
-  showSizes(glyphSizes);
+  textSizes.show();
+  glyphSizes.show();
   textSample.textContent = textSampleGhost.textContent = sampleText();
   // Editing isn't needed in screenshots, and would show a caret
   textSample.contentEditable = capture ? "false" : "true";
@@ -661,36 +535,18 @@ function findGlyph(name) {
   return null;
 }
 
-// The details in a title or the waterfall's toggle, e.g. the size, in a lighter
-// weight
-function titleDetails(text) {
-  var span = document.createElement("span");
-  span.className = "title-details";
-  span.textContent = text;
-  return span;
-}
-
 // A part of the page's title: a name in bold, then the details on the next line
 function setBoxTitle(id, name, details) {
-  var nameSpan = document.createElement("span");
-  nameSpan.textContent = name;
-  setChildren(document.getElementById(id), [
-    nameSpan,
-    document.createElement("br"),
-    titleDetails(details)
-  ]);
+  ui.setBoxTitle(document.getElementById(id), name, details);
 }
 
 // A title with the font that's shown, by its family and style names (a variable
 // font's instance) and version number
 function setTitle(id, details) {
-  var names = DATA.names[font];
   var instance = DATA.instances[Number(instanceSelect.value)];
   setBoxTitle(
     id,
-    [names.family, instance ? instance.name : names.style, names.version]
-      .filter(Boolean)
-      .join(" "),
+    ui.fontTitle(DATA.names[font], instance ? instance.name : null),
     details
   );
 }
@@ -730,15 +586,15 @@ function textElements() {
 
 // The font that isn't shown
 function otherFont() {
-  return font === "old" ? "new" : "old";
+  return ui.otherFont(font);
 }
 
-// The text in the font that isn't shown, hidden under the text in the font that
-// is, so the text takes as much room as in the font that needs more
+// The text in the font that isn't shown, to be hidden under the text in the font
+// that is (see ui.textStack()), so the text takes as much room as in the font that
+// needs more
 function textGhost(text, size) {
   var ghost = document.createElement("div");
-  ghost.className = "box-text sample text-ghost";
-  ghost.setAttribute("aria-hidden", "true");
+  ghost.className = "box-text sample";
   ghost.textContent = text;
   styleSample(ghost, size, otherFont());
   return ghost;
@@ -748,13 +604,11 @@ function renderText() {
   var ppem = Number(ppemSelect.value);
   setTitle("text-title", ppem + " ppem");
   // The text stays, and the waterfall unrolls under it
-  setChildren(textWaterfallToggle, [
-    document.createTextNode(
-      (textWaterfall ? "\u25BE Hide" : "\u25B8 Show") + " waterfall "
-    ),
-    titleDetails(formatSizes(textSizes.sizes))
-  ]);
-  textWaterfallToggle.setAttribute("aria-expanded", String(textWaterfall));
+  ui.setWaterfallToggle(
+    textWaterfallToggle,
+    textWaterfall,
+    formatSizes(textSizes.sizes)
+  );
   setHidden(textWaterfallDiv, !textWaterfall);
   styleSample(textSample, ppem);
   styleSample(textSampleGhost, ppem, otherFont());
@@ -778,12 +632,8 @@ function renderText() {
       sample.textContent = text;
       styleSample(sample, size);
       listenForEdits(sample);
-      var stack = document.createElement("div");
-      stack.className = "text-stack";
-      stack.appendChild(sample);
-      stack.appendChild(textGhost(text, size));
       line.appendChild(label);
-      line.appendChild(stack);
+      line.appendChild(ui.textStack(sample, textGhost(text, size)));
       return line;
     })
   );
@@ -930,7 +780,7 @@ function renderGlyphs() {
 function render() {
   var ppem = Number(ppemSelect.value);
   fontToggle.textContent = font;
-  fontStrip.className = font;
+  ui.setStrip(fontStrip, font);
   renderText();
   renderWaterfall();
   renderGlyphs();
@@ -955,16 +805,8 @@ function textChanged(element) {
   saveSettings();
 }
 
-// Internet Explorer doesn't send "input" events for editable elements
 function listenForEdits(element) {
-  ["input", "keyup", "blur", "paste", "cut"].forEach(function (type) {
-    element.addEventListener(type, function () {
-      // After a paste or cut has changed the text
-      setTimeout(function () {
-        textChanged(element);
-      }, 0);
-    });
-  });
+  ui.listenForEdits(element, textChanged);
 }
 
 fontToggle.addEventListener("click", function () {
@@ -987,48 +829,6 @@ var lastFilter = filterInput.value;
     filterChanged();
   });
 });
-// Milliseconds after the last key press before a waterfall changes
-var SIZES_DELAY = 400;
-// A waterfall changes as its sizes are typed, once they can be read. It waits
-// for a pause in the typing, as a waterfall can be slow to show, e.g. every
-// character at 150 sizes, and the sizes on the way can be ones that aren't wanted,
-// e.g. "1-15" on the way to "1-150". Enter, or leaving the field, changes it at
-// once.
-function listenForSizes(waterfall, render) {
-  var timer = null;
-  function renderNow() {
-    if (timer === null) return;
-    clearTimeout(timer);
-    timer = null;
-    render();
-  }
-  ["input", "keyup", "change"].forEach(function (type) {
-    waterfall.input.addEventListener(type, function () {
-      if (waterfall.input.value !== waterfall.lastText) {
-        waterfall.lastText = waterfall.input.value;
-        if (!setSizes(waterfall, waterfall.input.value)) {
-          waterfall.input.className = "sizes-input invalid";
-          return;
-        }
-        waterfall.input.className = "sizes-input";
-        saveSettings();
-        if (timer !== null) clearTimeout(timer);
-        timer = setTimeout(renderNow, SIZES_DELAY);
-      }
-      if (type === "change") renderNow();
-    });
-  });
-  waterfall.input.addEventListener("keydown", function (event) {
-    if (event.key === "Enter") renderNow();
-  });
-  // Sizes that can't be read go back to the ones shown
-  waterfall.input.addEventListener("blur", function () {
-    showSizes(waterfall);
-    renderNow();
-  });
-}
-listenForSizes(textSizes, renderText);
-listenForSizes(glyphSizes, renderWaterfall);
 listenForEdits(textSample);
 textChoiceSelect.addEventListener("change", function () {
   // The custom text starts as the text that's shown

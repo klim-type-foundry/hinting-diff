@@ -68,7 +68,13 @@ version = { file = "VERSION" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-hinting_diff = ["py.typed", "page.html", "fonts/*"]
+hinting_diff = [
+    "py.typed",
+    "page.html",
+    "hinting-diff-ui.css",
+    "hinting-diff-ui.js",
+    "fonts/*",
+]
 
 [tool.uv]
 required-version = ">=0.13.4"

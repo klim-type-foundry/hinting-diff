@@ -52,13 +52,16 @@ request.
 - **Types:** the code is fully type-annotated, and mypy must pass with no errors.
 - **Documentation:** if you change the command's options or the Python API,
   update the [README](README.md) too.
-- **Browsers:** if you change the page, check it in a browser on Windows, as
-  that's the only platform where browsers apply TrueType hinting. The page has to
-  work in old browsers too, back to Internet Explorer 11, Chrome 49 and Firefox
-  52, so its script is ES5 only, without newer DOM methods like `append()` or
-  `replaceChildren()`, and newer CSS only refines a layout that works without it
-  (e.g. in `@supports`). A test checks the script for the usual newer syntax and
-  methods.
+- **Browsers:** if you change the page (`page.html`, or its UI in
+  `hinting-diff-ui.css` and `hinting-diff-ui.js`), check it in a browser on
+  Windows, as that's the only platform where browsers apply TrueType hinting. The
+  page has to work in old browsers too, back to Internet Explorer 11, Chrome 49
+  and Firefox 52, so its scripts are ES5 only, without newer DOM methods like
+  `append()` or `replaceChildren()`, and newer CSS only refines a layout that
+  works without it (e.g. in `@supports`). A test checks the scripts for the usual
+  newer syntax and methods.
+- **UI:** the UI's classes and `window.HintingDiffUI` functions are part of the
+  API, as other pages use them (see the README's "Reusing the page's design").
 
 ### Pull requests
 

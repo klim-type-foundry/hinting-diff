@@ -273,6 +273,30 @@ def _copy_font(filename: str, output_path: Path) -> str:
     return _css_url(font_name)
 
 
+# hinting-diff's UI, which write_ui_assets() copies next to a page
+UI_CSS_FILENAME = "hinting-diff-ui.css"
+UI_JS_FILENAME = "hinting-diff-ui.js"
+
+
+def write_ui_assets(output_path: Path) -> list[Path]:
+    """
+    Copies hinting-diff's UI into `output_path`: its stylesheet (`UI_CSS_FILENAME`)
+    and script (`UI_JS_FILENAME`), which the hinting page uses, and other pages can
+    use to look and work like it, e.g. the other pages of a diff report. The script
+    puts its functions on `window.HintingDiffUI` (see the README's "Reusing the
+    page's design"). Returns the files' paths.
+    """
+    output_path.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    for filename in (UI_CSS_FILENAME, UI_JS_FILENAME):
+        path = output_path.joinpath(filename)
+        path.write_bytes(
+            resources.files("hinting_diff").joinpath(filename).read_bytes()
+        )
+        paths.append(path)
+    return paths
+
+
 def _script_json(value: object) -> str:
     # Escape "</" so the data can't close the script element
     return json.dumps(value).replace("</", "<\\/")
@@ -370,8 +394,11 @@ def write_hinting_page(
         "sharedText": shared_text,
     }
     template = resources.files("hinting_diff").joinpath("page.html").read_text("utf-8")
+    ui_css_path, ui_js_path = write_ui_assets(output_path)
     page_path.write_text(
         template.replace("{{title}}", html.escape(after_path.name))
+        .replace("{{ui_css}}", _css_url(ui_css_path.name))
+        .replace("{{ui_js}}", _css_url(ui_js_path.name))
         .replace("{{before_font}}", _css_url(before_font_name))
         .replace("{{after_font}}", _css_url(after_font_name))
         .replace("{{notdef_font}}", _copy_font("AND-Regular.otf", output_path))

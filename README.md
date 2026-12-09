@@ -250,7 +250,7 @@ on:
 
 jobs:
   hinting:
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.4.0
+    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.5.0
     with:
       fonts: fonts/ttf
 ```
@@ -259,7 +259,7 @@ It compares the fonts with the same fonts in the pull request's base commit, as
 `--commit` does, uploads the pages and screenshots as an artifact named
 `hinting-screenshots`, and lists the screenshots that changed in the job's
 summary, with a link to the artifact. It installs the release of hinting-diff
-that matches the tag you give, e.g. `v0.4.0`. GitHub's Windows runners render
+that matches the tag you give, e.g. `v0.5.0`. GitHub's Windows runners render
 with ClearType at 100% display scaling, in Microsoft Edge, which is already
 installed there.
 
@@ -293,7 +293,7 @@ on:
 jobs:
   hinting:
     if: github.event.label.name == 'hinting screenshots'
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.4.0
+    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.5.0
     with:
       fonts: fonts/ttf
 ```
@@ -369,7 +369,8 @@ It returns the page's path. The copies of the fonts are saved next to the page a
 `hinting-old-<new font's file name>` and `hinting-new-<new font's file name>`, so
 pages for several fonts can share a folder. The fonts for missing glyphs and
 characters are saved next to it too, as `hinting-AND-Regular.otf` and
-`hinting-AdobeBlank.otf`.
+`hinting-AdobeBlank.otf`, and so is the page's UI, as `hinting-diff-ui.css` and
+`hinting-diff-ui.js` (see [Reusing the page's design](#reusing-the-pages-design)).
 
 It doesn't check that the fonts exist first: a missing or broken font raises
 fontTools' or Python's own error (e.g. `FileNotFoundError`), and a font with too
@@ -479,6 +480,97 @@ with TTFont("new/Family-Regular.ttf", lazy=True) as font:
     for name, coordinates in get_named_instances(font):
         print(name, coordinates)
 ```
+
+### Reusing the page's design
+
+The page's menus, titles, strip and sample text are in a stylesheet and a script
+of their own, so other pages can look and work like it, e.g. the other pages of a
+report that the hinting page is part of. `write_ui_assets(output_path)` copies
+them into a folder, as `hinting-diff-ui.css` (`UI_CSS_FILENAME`) and
+`hinting-diff-ui.js` (`UI_JS_FILENAME`), and returns their paths:
+
+```python
+from pathlib import Path
+
+from hinting_diff import write_ui_assets
+
+css_path, js_path = write_ui_assets(Path("report"))
+```
+
+Then add them to a page, the stylesheet before the page's own styles and the
+script before its own script:
+
+```html
+<link rel="stylesheet" href="hinting-diff-ui.css">
+...
+<script src="hinting-diff-ui.js"></script>
+<script>
+var ui = window.HintingDiffUI;
+var strip = ui.createStrip("old");
+document.getElementById("font-toggle").addEventListener("click", function () {
+  font = ui.otherFont(font);
+  ui.setStrip(strip, font);
+});
+</script>
+```
+
+The stylesheet gives pages the look of diffenator2's pages, as the hinting page
+has, and styles these classes and ids:
+
+- `#nav` and `.nav-item`: the menus, in black on the right, with `#font-toggle`
+  (the old/new button) centred.
+- `.nav-table`: a menu's labels on the left and its fields in a column on the
+  right, and `.sizes-input` (with `.invalid`) for a waterfall's sizes.
+- `.box` and `.box-title`: the page's parts and their titles, with
+  `.title-details` for the size in a lighter weight.
+- `#font-strip` (with `.old` or `.new`): the strip down the page's left edge,
+  blue for old, yellow for new.
+- `.text-stack`, `.box-text` and `.text-ghost`: text that's as tall in both fonts.
+- `.waterfall-toggle`, `.text-line` and `.size-label`: a waterfall under the text.
+
+The script puts these on `window.HintingDiffUI`. Like the hinting page, it only
+uses ES5, so it works in old browsers, e.g. Internet Explorer 11:
+
+- `parseSizes(text, maxSize)`: sizes typed like print page ranges, e.g. `8-64`
+  or `12, 18, 48`, as a sorted list without repeats, or `null` if they can't be
+  read or go past `maxSize` (`MAX_SIZE`, 200, by default).
+- `formatSizes(sizes, unit)`: the sizes, with runs as ranges, e.g.
+  `8–12, 18 ppem`.
+- `sizesField(input, text, options)`: a waterfall's sizes, typed in an `<input>`,
+  starting as `text`. It has `text`, `sizes`, `set(text)` (for sizes given
+  another way, which returns whether they could be read) and `show()`.
+  `options.change(field)` is called once typed sizes can be read, and
+  `options.render(field)` after a pause in the typing (`SIZES_DELAY`, 400 ms), or
+  at once on Enter or when the field is left.
+- `menu(heading, rows)` and `menuRow(label, field, title)`: a menu, as a
+  `.nav-item`, and its rows.
+- `createStrip(font)` and `setStrip(strip, font)`: the strip, which
+  `createStrip()` adds to the page if it doesn't have an element with the
+  `font-strip` id, and shows in a font's colour (`"old"` or `"new"`).
+- `otherFont(font)`: `"new"` for `"old"`, and `"old"` for `"new"`.
+- `fontTitle(names, style)`: a font's family and style names and version number,
+  as `get_font_names()` gives them, e.g. `Family Bold 2.001`, with `style` (e.g.
+  a variable font's instance) instead of its style name, if given.
+- `setBoxTitle(element, name, details)` and `titleDetails(text)`: a title, with
+  the details (e.g. the size) on the next line in a lighter weight.
+- `textStack(sample, ghost)`: the text in the font that's shown (`sample`), over
+  the same text in the other font (`ghost`), which is hidden but takes up as
+  much room, so switching fonts doesn't move what's below it.
+- `setWaterfallToggle(button, expanded, details)`: a waterfall's
+  `.waterfall-toggle` button, "Show waterfall" or "Hide waterfall", then the
+  sizes.
+- `listenForEdits(element, changed)`: calls `changed(element)` after an editable
+  element's text changes, in Internet Explorer too.
+- `loadSettings(key)` and `saveSettings(key, settings)`: settings kept for the
+  browser tab's session as JSON, so they stay when another page is opened in
+  the same tab. `loadSettings()` returns `null` when there are none, or storage
+  isn't available.
+- `setChildren(element, children)`, `removeChildren(element)` and
+  `setHidden(element, hidden)`: DOM helpers that work in old browsers.
+
+The stylesheet's classes and the script's functions are part of hinting-diff's
+API: a change that would break a page that uses them is a breaking change, and
+comes in a new minor version while hinting-diff's version is 0.x.
 
 ### Taking screenshots
 
